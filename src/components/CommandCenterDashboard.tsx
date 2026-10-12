@@ -129,7 +129,7 @@ export function CommandCenterDashboard() {
             <RoomControlButton entity='switch.office_right_monitor_plug' icon='mdi:monitor' />
             <RoomControlButton entity='switch.office_computer_plug' icon='mdi:desktop-classic' />
             <RoomControlButton entity='light.office_light' icon='mdi:light-switch-off' />
-            <RoomControlButton entity='button.pet_feeder_quick_feed' icon='mdi:food-drumstick' />
+            <RoomControlButton entity='button.plaf205_manual_feed' icon='mdi:food-drumstick' />
           </ButtonRow>
         </RoomCard>
 

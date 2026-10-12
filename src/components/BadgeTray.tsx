@@ -2,7 +2,7 @@ import { useEffect, useRef, useMemo } from 'react';
 import { useEntity, useEntities, useService } from '@hakit/core';
 import { Icon } from '@iconify/react';
 import * as styles from '../styles/MainDashboard.styles';
-import { formatScaled, isUnavailable } from '../utils/format';
+import { isUnavailable } from '../utils/format';
 import { accent, danger, success, warning } from '../styles/tokens';
 
 export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
@@ -27,13 +27,14 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
   const litterLevel2 = useEntity('sensor.jq01009g24410010959_cat_litter_state');
   const isBinFullBinary2 = useEntity('binary_sensor.jq01009g24410010959_garbage_can_full');
 
-  // --- PETS & FOUNTAIN ---
-  const feederEmpty = useEntity('binary_sensor.pet_feeder_problem');
-  const fountainWater = useEntity('sensor.smart_fountain_water_level');
-  const fountainFilter = useEntity('sensor.smart_fountain_filter_life');
-  const fountainPump = useEntity('sensor.smart_fountain_pump_cleaning_due');
-  const filterResetBtn = useEntity('button.smart_fountain_filter_reset');
-  const pumpResetBtn = useEntity('button.smart_fountain_pump_clean_reset');
+  // --- PETS (PETLIBRO feeder + fountain) ---
+  // Feeder status binary_sensors are problem-class: 'on' = hopper low / dispenser jammed.
+  const feederEmpty = useEntity('binary_sensor.plaf205_food_status');
+  const feederJammed = useEntity('binary_sensor.plaf205_food_dispenser');
+  const fountainWater = useEntity('sensor.dockstream_2_smart_fountain_remaining_water');
+  const fountainThreshold = useEntity('number.dockstream_2_smart_fountain_water_low_threshold');
+  const fountainFilter = useEntity('sensor.dockstream_2_smart_fountain_remaining_filter_day');
+  const fountainCleaning = useEntity('sensor.dockstream_2_smart_fountain_remaining_cleaning_days');
 
   // --- AIR QUALITY ---
   const pm25Sensors = useEntities(['sensor.air_quality_meter_pm2_5', 'sensor.office_air_quality_meter_pm2_5']);
@@ -67,9 +68,11 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
 
   // NB: an offline fountain must NOT read as 0 — that would trip the low-water
   // badge and wake the tablet screen every time the sensor drops out.
-  const waterValueRaw = isUnavailable(fountainWater.state) ? null : Number(fountainWater.state);
-  const isFountainLow = waterValueRaw !== null && !isNaN(waterValueRaw) && waterValueRaw < 900;
-  const waterLiters = formatScaled(fountainWater.state, 1000, 1);
+  const fountainMl = isUnavailable(fountainWater.state) ? null : Number(fountainWater.state);
+  const fountainLowMl = Number(fountainThreshold.state) * 29.5735; // threshold entity is in fl. oz.
+  const isFountainLow = fountainMl !== null && !isNaN(fountainMl) && fountainLowMl > 0 && fountainMl <= fountainLowMl;
+  const isFilterDue = !isUnavailable(fountainFilter.state) && Number(fountainFilter.state) <= 0;
+  const isCleaningDue = !isUnavailable(fountainCleaning.state) && Number(fountainCleaning.state) <= 0;
   const isVacuumCleaning = vacuumStatus.state?.toLowerCase().includes('cleaning') ?? false;
   const isGarbageTomorrow = Object.values(binSensors).some(s => Number(s.state) === 1);
 
@@ -90,9 +93,10 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
       dryerFinished.state === 'on' && 'dryer_done',
       dishwasherFinished.state === 'on' && 'dishwasher_done',
       feederEmpty.state === 'on' && 'feeder_empty',
+      feederJammed.state === 'on' && 'feeder_jammed',
       isFountainLow && 'fountain_low',
-      Number(fountainFilter.state) <= 0 && 'fountain_filter',
-      Number(fountainPump.state) <= 0 && 'fountain_pump',
+      isFilterDue && 'fountain_filter',
+      isCleaningDue && 'fountain_clean',
       // Combined Litter Logic (Screen wakes if either box has an issue)
       (isBinFullBinary.state === 'on' ||
         isBinFullBinary2.state === 'on' ||
@@ -117,9 +121,10 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
     dryerFinished.state,
     dishwasherFinished.state,
     feederEmpty.state,
+    feederJammed.state,
     isFountainLow,
-    fountainFilter.state,
-    fountainPump.state,
+    isFilterDue,
+    isCleaningDue,
     isBinFullBinary.state,
     isBinFullBinary2.state,
     litterBinStatus.state,
@@ -286,7 +291,36 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
       {feederEmpty.state === 'on' && (
         <div style={styles.getBadgeStyle(danger, true)}>
           <Icon icon='mdi:paw-off' style={styles.badgeIconStyle} />
-          <span>FEEDER EMPTY</span>
+          <span>FEEDER LOW</span>
+        </div>
+      )}
+
+      {feederJammed.state === 'on' && (
+        <div style={styles.getBadgeStyle(danger, true)}>
+          <Icon icon='mdi:alert-octagon' style={styles.badgeIconStyle} />
+          <span>FEEDER JAMMED</span>
+        </div>
+      )}
+
+      {/* FOUNTAIN */}
+      {isFountainLow && (
+        <div style={styles.getBadgeStyle(danger, true)}>
+          <Icon icon='mdi:water-percent-alert' style={styles.badgeIconStyle} />
+          <span>FOUNTAIN LOW: {((fountainMl ?? 0) / 1000).toFixed(1)}L</span>
+        </div>
+      )}
+
+      {isFilterDue && (
+        <div style={styles.getBadgeStyle(warning, true)}>
+          <Icon icon='mdi:air-filter' style={styles.badgeIconStyle} />
+          <span>REPLACE FILTER</span>
+        </div>
+      )}
+
+      {isCleaningDue && (
+        <div style={styles.getBadgeStyle(warning, true)}>
+          <Icon icon='mdi:spray-bottle' style={styles.badgeIconStyle} />
+          <span>CLEAN FOUNTAIN</span>
         </div>
       )}
 
@@ -329,28 +363,6 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
         >
           <Icon icon='mdi:sync' style={styles.badgeIconStyle} />
           <span>{Math.max(Number(wasteCounter.state), Number(wasteCounter2.state))} CYCLES ×</span>
-        </div>
-      )}
-
-      {/* FOUNTAIN ALERTS */}
-      {isFountainLow && (
-        <div style={styles.getBadgeStyle(danger, true)}>
-          <Icon icon='mdi:water-percent-alert' style={styles.badgeIconStyle} />
-          <span>FOUNTAIN LOW: {waterLiters}L</span>
-        </div>
-      )}
-
-      {Number(fountainFilter.state) <= 0 && (
-        <div style={styles.getBadgeStyle(warning, true)} onClick={() => filterResetBtn.service.press()} role='button'>
-          <Icon icon='mdi:air-filter' style={styles.badgeIconStyle} />
-          <span>REPLACE FILTER ×</span>
-        </div>
-      )}
-
-      {Number(fountainPump.state) <= 0 && (
-        <div style={styles.getBadgeStyle(warning, true)} onClick={() => pumpResetBtn.service.press()} role='button'>
-          <Icon icon='mdi:water-pump-off' style={styles.badgeIconStyle} />
-          <span>CLEAN PUMP ×</span>
         </div>
       )}
 
