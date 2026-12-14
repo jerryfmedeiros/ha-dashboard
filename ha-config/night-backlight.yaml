@@ -36,10 +36,10 @@ actions:
     target:
       entity_id: number.lenovo_starview_screen_brightness
     data:
-      value: "{{ level }}"
+      value: '{{ level }}'
   - action: number.set_value
     continue_on_error: true
     target:
       entity_id: number.fire_tablet_screen_brightness
     data:
-      value: "{{ level }}"
+      value: '{{ level }}'
