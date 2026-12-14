@@ -65,6 +65,7 @@ export const BigMetric = ({
   nightMode,
   onClick,
   iconStyle,
+  visual,
 }: {
   icon: string;
   label: string;
@@ -74,6 +75,8 @@ export const BigMetric = ({
   nightMode?: boolean;
   onClick?: () => void;
   iconStyle?: React.CSSProperties;
+  /** Replaces the icon with a custom graphic of the same height. */
+  visual?: React.ReactNode;
 }) => (
   <div
     onClick={onClick}
@@ -93,7 +96,7 @@ export const BigMetric = ({
       transition: 'all 0.2s ease',
     }}
   >
-    <Icon icon={icon} style={{ fontSize: '1.2rem', color: nightMode ? danger : color, marginBottom: '1px', ...iconStyle }} />
+    {visual ?? <Icon icon={icon} style={{ fontSize: '1.2rem', color: nightMode ? danger : color, marginBottom: '1px', ...iconStyle }} />}
     <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px' }}>
       <span style={{ fontSize: '1.2rem', fontWeight: 900, color: nightMode ? danger : ink.primary, lineHeight: 1 }}>
         <SafeValue value={value} />

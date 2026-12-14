@@ -9,12 +9,41 @@ import { accent, alpha, danger, fill, ink, muted, success, violet, warning } fro
 interface AstroWeatherAttributes {
   condition_plain?: string;
   condition_percentage?: number;
+  /** One block character per hour tonight, ▁ (poor) to █ (excellent). */
   deepsky_forecast_today_plain?: string;
+  deepsky_forecast_today_desc?: string;
   seeing?: number;
   transparency?: number;
   moon_phase?: number;
   moon_next_dark_night?: string;
   [key: string]: unknown;
+}
+
+const BLOCKS = '▁▂▃▄▅▆▇█';
+
+/** Draws AstroWeather's hourly block string (e.g. '▁▁▆██') as a mini bar chart. */
+function HourlyBars({ blocks, color }: { blocks?: string; color: string }) {
+  const levels = [...(blocks ?? '')].map(c => BLOCKS.indexOf(c)).filter(i => i >= 0);
+  if (!levels.length) return <Icon icon='mdi:weather-night' style={{ fontSize: '1.2rem', color }} />;
+  return (
+    <div
+      style={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: '1.2rem', marginBottom: '1px' }}
+      title='Tonight, hour by hour'
+    >
+      {levels.map((lvl, i) => (
+        <div
+          key={i}
+          style={{
+            width: '4px',
+            height: `${((lvl + 1) / BLOCKS.length) * 100}%`,
+            borderRadius: '1px',
+            background: color,
+            opacity: 0.35 + (0.65 * lvl) / 7,
+          }}
+        />
+      ))}
+    </div>
+  );
 }
 
 export function AstroDashboard() {
@@ -105,7 +134,8 @@ export function AstroDashboard() {
               <BigMetric
                 icon='mdi:weather-night'
                 label='Tonight'
-                value={attrs.deepsky_forecast_today_plain || 'Fair'}
+                value={attrs.deepsky_forecast_today_desc || '--'}
+                visual={<HourlyBars blocks={attrs.deepsky_forecast_today_plain} color={isNightMode ? danger : violet} />}
                 color={violet}
                 nightMode={isNightMode}
               />
