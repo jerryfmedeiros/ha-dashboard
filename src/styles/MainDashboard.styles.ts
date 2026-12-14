@@ -146,8 +146,8 @@ export const modalTitleStyle: React.CSSProperties = {
 export const getBadgeStyle = (color: string, shouldPulse?: boolean): React.CSSProperties => ({
   display: 'flex',
   alignItems: 'center',
-  gap: '0.5rem', // Slightly wider gap between icon and text
-  padding: '0 1.25rem', // More horizontal padding to maintain the pill shape
+  gap: '0.4rem',
+  padding: '0 0.85rem', // Compact: the strip is the scarcest width on the Fire tablet
   height: '36px', // Slightly taller pill
   borderRadius: '18px', // Half of the new height to keep it a perfect pill
   backgroundColor: `${color}1A`,
@@ -250,14 +250,11 @@ export const badgeTrayStyle: React.CSSProperties = {
   display: 'flex',
   flex: 1,
   minWidth: 0,
-  gap: '0.4rem',
+  gap: '6px', // keep in sync with GAP_PX in BadgeTray
   marginRight: 'auto',
   height: '100%',
-  overflowX: 'auto',
-  paddingRight: '1rem',
-  msOverflowStyle: 'none',
-  scrollbarWidth: 'none',
-  WebkitOverflowScrolling: 'touch',
+  // No scrolling: BadgeTray fits what it can and folds the rest into "+N".
+  overflow: 'hidden',
 };
 
 export const weatherCardStyle: React.CSSProperties = {
