@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '@iconify/react';
 import { accent, alpha, danger, fill, ink, night, shade, warning } from '../styles/tokens';
 import { isUnavailable } from '../utils/format';
+import { Tick } from './Tick';
 
 // Explicitly define what a sensor value can be
 type DisplayValue = string | number | undefined | null;
@@ -99,7 +100,9 @@ export const BigMetric = ({
     {visual ?? <Icon icon={icon} style={{ fontSize: '1.2rem', color: nightMode ? danger : color, marginBottom: '1px', ...iconStyle }} />}
     <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px' }}>
       <span style={{ fontSize: '1.2rem', fontWeight: 900, color: nightMode ? danger : ink.primary, lineHeight: 1 }}>
-        <SafeValue value={value} />
+        <Tick value={value}>
+          <SafeValue value={value} />
+        </Tick>
       </span>
       {unit && !isUnavailable(value) && (
         <span

@@ -1,0 +1,50 @@
+/*
+ * Motion. Short, quiet, and only opacity/transform, which the Fire HD 8 can
+ * animate on the GPU without repainting the page.
+ */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* A view settling in after a nav tap. */
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.view-enter { animation: view-in 260ms var(--ease-out) both; }
+
+/* A reading that just changed. */
+@keyframes value-tick {
+  from { opacity: 0.25; transform: translateY(0.18em); }
+  to { opacity: 1; transform: none; }
+}
+.value-tick { display: inline-block; animation: value-tick 420ms var(--ease-out); }
+
+/* A badge appearing in the tray. */
+@keyframes badge-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.badge-in { animation: badge-in 320ms var(--ease-out) both; }
+
+/* Popups. */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.fade-in { animation: fade-in 200ms ease-out both; }
+.pop-in { animation: pop-in 240ms var(--ease-out) both; }
+
+/* Touch feedback on anything that acts. */
+[role='button'] { transition: transform 120ms var(--ease-in-out); }
+[role='button']:active { transform: scale(0.96); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

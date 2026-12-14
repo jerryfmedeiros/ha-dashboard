@@ -4,6 +4,7 @@ import type { EntityName } from '@hakit/core';
 import { Icon } from '@iconify/react';
 import { GlassCard } from './MetricUi.tsx';
 import { SparklineChart } from './SparklineChart.tsx';
+import { Tick } from './Tick';
 import { accent, alpha, cool, danger, fill, ink, muted, shade, success, sun, warning } from '../styles/tokens';
 import { formatNumber, isUnavailable, timeAgo } from '../utils/format';
 import { FILTER_LOW_PCT, FISH, FROG, FROG_RANGE, LOW_BATTERY_PCT, PUMP_OK_STATE, SENSOR_STALE_MIN, assessFrog } from '../config/tanks';
@@ -81,7 +82,7 @@ const Readout = ({
           textOverflow: 'ellipsis',
         }}
       >
-        {value}
+        <Tick value={value} />
       </span>
       {unit && value !== '--' && <span style={{ fontSize: '1rem', fontWeight: 700, color: ink.half }}>{unit}</span>}
     </div>

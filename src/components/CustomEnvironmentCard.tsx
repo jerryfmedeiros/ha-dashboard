@@ -5,6 +5,7 @@ import * as styles from '../styles/MainDashboard.styles';
 import { CelestialArch } from './CelestialArch.tsx';
 import { accent, ink, slate, sun } from '../styles/tokens';
 import { formatNumber, isUnavailable } from '../utils/format';
+import { Tick } from './Tick';
 
 interface Flight {
   id: string;
@@ -127,7 +128,10 @@ export const CustomEnvironmentCard = ({ onClick }: { onClick: () => void }) => {
         <div style={styles.envWeatherGroupStyle}>
           <Icon icon={getWeatherIcon(weather.state)} style={{ fontSize: '48px', color: weather.state === 'sunny' ? sun : accent }} />
           <div>
-            <div style={styles.envTempStyle}>{Math.round(Number(weather.attributes.temperature))}°C</div>
+            <div style={styles.envTempStyle}>
+              <Tick value={Math.round(Number(weather.attributes.temperature))} />
+              °C
+            </div>
             <div style={styles.envStateStyle}>{weather.state}</div>
           </div>
         </div>
@@ -188,7 +192,7 @@ export const CustomEnvironmentCard = ({ onClick }: { onClick: () => void }) => {
             <span style={styles.envZoneValueStyle}>
               {/* Unit only when there is a reading: an offline sensor shows '--', not "unavailable°". */}
               {/* 1 dp everywhere: the Nest sensors report 2 dp, the meters 1 dp. */}
-              {isUnavailable(zone.t.state) ? '--' : `${formatNumber(zone.t.state, 1)}°`}{' '}
+              <Tick value={isUnavailable(zone.t.state) ? '--' : `${formatNumber(zone.t.state, 1)}°`} />{' '}
               <span style={styles.envZoneHumidityStyle}>{isUnavailable(zone.h.state) ? '' : `${formatNumber(zone.h.state, 0)}%`}</span>
             </span>
           </div>

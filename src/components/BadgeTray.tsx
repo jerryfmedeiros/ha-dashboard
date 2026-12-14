@@ -45,6 +45,7 @@ const num = (v: string | undefined | null): number | null => {
 };
 
 const GAP_PX = 6;
+const BADGE_IN = 'badge-in 320ms var(--ease-out) both';
 
 /**
  * Wake keys last seen by the tray. Module-level, not a ref: the Overview
@@ -509,7 +510,13 @@ function Pill({ alert: a, onTap }: { alert: Alert; onTap?: () => void }) {
   const label = a.action && a.key !== 'todo' ? `${a.text} ×` : a.text;
   return (
     <div
-      style={{ ...styles.getBadgeStyle(a.color, a.pulse), flexShrink: 0, cursor: onTap ? 'pointer' : 'default' }}
+      style={{
+        ...styles.getBadgeStyle(a.color, a.pulse),
+        flexShrink: 0,
+        cursor: onTap ? 'pointer' : 'default',
+        // Ease in when the badge appears, then (if it pulses) breathe.
+        animation: a.pulse ? `${BADGE_IN}, alert-pulse 2.8s ease-in-out 320ms infinite` : BADGE_IN,
+      }}
       onClick={onTap}
       role={onTap ? 'button' : undefined}
       data-badge={a.key}
@@ -531,6 +538,7 @@ function AlertList({ title, items, onClose }: { title: string; items: Alert[]; o
     <div
       onClick={onClose}
       data-alert-list
+      className='fade-in'
       style={{
         position: 'fixed',
         inset: 0,
@@ -543,6 +551,7 @@ function AlertList({ title, items, onClose }: { title: string; items: Alert[]; o
       }}
     >
       <div
+        className='pop-in'
         onClick={e => e.stopPropagation()}
         style={{
           width: 'min(440px, 90vw)',

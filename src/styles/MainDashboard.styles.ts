@@ -158,11 +158,11 @@ export const getBadgeStyle = (color: string, shouldPulse?: boolean): React.CSSPr
   textTransform: 'uppercase',
   letterSpacing: '0.5px',
   whiteSpace: 'nowrap',
-  animation: shouldPulse ? 'alert-pulse 2s infinite ease-in-out' : 'none',
+  animation: shouldPulse ? 'alert-pulse 2.8s infinite ease-in-out' : 'none',
 });
 
 export const globalAnimationStyles = `
-  @keyframes alert-pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+  @keyframes alert-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } } /* slow breathe, not a blink */
   
   /* --- APPLIANCE ANIMATIONS --- */
   
