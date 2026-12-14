@@ -4,17 +4,21 @@ A personal smart home dashboard built on top of [ha-component-kit](https://shann
 
 ## Dashboards
 
+Screenshots are taken at the Lenovo Smart Display's 1280×800. Camera feeds are blurred for privacy.
+
 | View | Description | Screenshot |
 |---|---|---|
-| **Main** | Primary hub — cameras, climate, environment sensors, badge tray, house operations | ![Main](screenshots/main.png) |
-| **Command Center** | Full control panel with lights, locks, covers, and quick actions | ![Command Center](screenshots/command-center.png) |
-| **Media** | Media player controls (Music Assistant via proxy) | ![Media](screenshots/media.png) |
-| **Security** | Lock grid and security status | ![Security](screenshots/security.png) |
-| **Cats** | Cat feeding area and litter box monitoring | ![Cats](screenshots/cats.png) |
-| **Astro** | Sunrise/sunset and celestial data | ![Astro](screenshots/astro.png) |
-| **Utilities** | Energy and utility metrics | ![Utilities](screenshots/utilities.png) |
+| **Main** | Primary hub: badge tray (alerts sorted by priority, maintenance grouped into a to-do list), clock, climate, indoor/outdoor temperatures, utilities, doorbell camera | ![Main](screenshots/main.png) |
+| **Cats** | Feeder, water fountain, two litter boxes and per-cat activity, with the feeding and litter cameras | ![Cats](screenshots/cats.png) |
+| **Tanks** | Frog terrarium (red-eyed tree frog comfort ranges, sun and waterfall plugs) and fish tank (water temperature, pump, filters) | ![Tanks](screenshots/tanks.png) |
+| **Astro** | All-sky camera, tonight's hourly deep-sky forecast, seeing, transparency, moon and aurora | ![Astro](screenshots/astro.png) |
+| **Security** | Cameras, alarm state with a one-line perimeter summary, locks, doors and garage | ![Security](screenshots/security.png) |
+| **Media** | Music Assistant queue, library search and speaker selection | ![Media](screenshots/media.png) |
+| **Meteorology** | Weather station: temperature and pressure trends, wind, rain, solar and comfort | ![Meteorology](screenshots/meteorology.png) |
+| **Command Center** | Room-by-room lights, switches, sensors and garage controls | ![Command Center](screenshots/command-center.png) |
+| **Utilities** | Electricity, water and gas usage and cost (popup from the Main view) | ![Utilities](screenshots/utilities.png) |
 
-The `AutoDashboardController` watches specific entity states (e.g. litter box occupancy, feeding area presence) and automatically switches the active view, returning to the previous view after a timeout.
+The `AutoDashboardController` watches specific entity states (e.g. litter box occupancy, feeding area presence) and automatically switches the active view, returning after a timeout. Any view left untouched for 3 minutes returns to Main, where the badge tray can wake the screens for new alerts. From sunset to sunrise the dashboard dims itself (see `ha-config/` for the matching backlight automation).
 
 ## Tech Stack
 
