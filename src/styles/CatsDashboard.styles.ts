@@ -12,28 +12,6 @@ export const containerStyle: React.CSSProperties = {
   overflowY: 'auto', // Keep just in case, but it shouldn't trigger now
 };
 
-// --- HEADER ---
-export const headerContainerStyle: React.CSSProperties = {
-  marginBottom: '0.5rem', // Reduced margin
-  flexShrink: 0,
-};
-
-export const headerSubtitleStyle: React.CSSProperties = {
-  fontSize: '0.7rem', // Slightly smaller
-  fontWeight: 800,
-  color: accent,
-  textTransform: 'uppercase',
-  letterSpacing: '1px',
-};
-
-export const headerTitleStyle: React.CSSProperties = {
-  fontSize: '1.6rem', // Scaled down from 1.8rem
-  fontWeight: 900,
-  color: ink.primary,
-  textTransform: 'uppercase',
-  lineHeight: '1.1',
-};
-
 // --- GRID & COLUMNS ---
 export const gridStyle: React.CSSProperties = {
   display: 'grid',

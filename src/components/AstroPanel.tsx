@@ -45,7 +45,7 @@ export function AstroDashboard() {
     <div style={styles.getContainerStyle(THEME)}>
       <div style={styles.headerContainerStyle}>
         <div>
-          <div style={{ fontSize: '0.65rem', fontWeight: 800, color: THEME.accent, textTransform: 'uppercase' }}>
+          <div style={{ fontSize: '0.7rem', fontWeight: 800, color: THEME.accent, textTransform: 'uppercase' }}>
             Seeing Quality ({conditionPercent}%)
           </div>
           <div style={{ fontSize: '1.6rem', fontWeight: 900, color: statusColor, textTransform: 'uppercase', lineHeight: 1 }}>

@@ -1,9 +1,8 @@
-import { useState, useMemo } from 'react';
-import { useEntity, useHistory } from '@hakit/core';
-import type { EntityName } from '@hakit/core';
-import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts';
+import { useState } from 'react';
+import { useEntity } from '@hakit/core';
 import { Icon } from '@iconify/react';
 import { GlassCard, BigMetric } from './MetricUi.tsx';
+import { SparklineChart } from './SparklineChart.tsx';
 import * as styles from '../styles/MeteorologyDashboard.styles';
 import { accent, alpha, cool, danger, frost, heat, ink, night, success, sun, violet, warning } from '../styles/tokens';
 
@@ -29,137 +28,19 @@ const getUvBand = (uv: number) => {
   return { label: 'EXTREME', color: violet };
 };
 
-// Standard 3-hour barometric tendency. Direction matters far more than the
-// absolute reading — falling pressure is what precedes deteriorating weather.
-const PRESSURE_WINDOW_MS = 3 * 60 * 60 * 1000;
+// True only when every reading is a real number equal to zero. An offline
+// sensor ('unknown') is not "no rain": it keeps the full card so the gap shows.
+const allZero = (...states: Array<string | undefined | null>) =>
+  states.every(v => v !== undefined && v !== null && v !== '' && Number(v) === 0);
 
-const getPressureTendency = (delta: number) => {
-  if (delta <= -2) return { label: 'FALLING FAST', icon: 'mdi:chevron-double-down', color: danger };
-  if (delta <= -0.5) return { label: 'FALLING', icon: 'mdi:chevron-down', color: warning };
-  if (delta >= 2) return { label: 'RISING FAST', icon: 'mdi:chevron-double-up', color: success };
-  if (delta >= 0.5) return { label: 'RISING', icon: 'mdi:chevron-up', color: '#8bc34a' };
-  return { label: 'STEADY', icon: 'mdi:minus', color: '#90a4ae' };
-};
-
-// --- SPARKLINE CHART COMPONENT ---
-// `showTendency` reuses this component's existing history fetch to derive the
-// 3h barometric trend, rather than issuing a second useHistory for the same
-// entity.
-const SparklineChart = ({
-  entityId,
-  color,
-  showTendency,
-  height = 55,
-}: {
-  entityId: EntityName;
-  color: string;
-  showTendency?: boolean;
-  /**
-   * Explicit pixel height. Recharts' ResponsiveContainer cannot measure inside
-   * a flex parent without a definite height — it silently renders nothing — so
-   * this is deliberately a fixed number rather than a flex-grow.
-   */
-  height?: number;
-}) => {
-  const historyData = useHistory(entityId, { hoursToShow: 12, significantChangesOnly: true });
-
-  const chartData = useMemo(() => {
-    if (!historyData || historyData.loading || !historyData.entityHistory) return null;
-    // HA history rows arrive either expanded ({ state, last_updated }) or
-    // minified ({ s, lu }). Timestamps are seconds since epoch.
-    return (
-      historyData.entityHistory as ReadonlyArray<{
-        state?: string | number;
-        s?: string | number;
-        last_updated?: number;
-        lu?: number;
-      }>
-    )
-      .map(entry => ({ value: Number(entry.state ?? entry.s), t: (entry.last_updated ?? entry.lu ?? 0) * 1000 }))
-      .filter(entry => !isNaN(entry.value));
-  }, [historyData]);
-
-  // Change across the last 3h of the series (falls back to the whole window if
-  // history is shorter than that).
-  const tendency = useMemo(() => {
-    if (!showTendency || !chartData || chartData.length < 2) return null;
-    const latest = chartData[chartData.length - 1];
-    const cutoff = latest.t - PRESSURE_WINDOW_MS;
-    const baseline = chartData.find(d => d.t >= cutoff) ?? chartData[0];
-    const delta = latest.value - baseline.value;
-    return { delta, ...getPressureTendency(delta) };
-  }, [showTendency, chartData]);
-
-  if (!chartData || chartData.length === 0) {
-    return (
-      <div
-        style={{
-          height: '50px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '0.5rem',
-          color: ink.ghost,
-        }}
-      >
-        {historyData.loading ? 'Gathering history...' : 'No trend data'}
-      </div>
-    );
-  }
-
-  const values = chartData.map(d => d.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-
-  // A flat series (common for pressure over 12h) gives max - min === 0, which
-  // would produce a zero-width domain and render nothing. Fall back to a small
-  // absolute pad so the line still draws, centred.
-  const spread = max - min;
-  const pad = spread > 0 ? spread * 0.1 : Math.max(Math.abs(max) * 0.001, 0.5);
-
-  const gradientId = `spark-${entityId.replace(/\./g, '-')}`;
-
-  return (
-    <div style={{ width: '100%' }}>
-      {tendency && (
-        <div style={styles.tendencyRowStyle}>
-          <Icon icon={tendency.icon} style={{ fontSize: '1rem', color: tendency.color }} />
-          <span style={{ ...styles.tendencyLabelStyle, color: tendency.color }}>{tendency.label}</span>
-          <span style={styles.tendencyDeltaStyle}>
-            {tendency.delta >= 0 ? '+' : ''}
-            {tendency.delta.toFixed(1)} hPa/3h
-          </span>
-        </div>
-      )}
-      <div style={{ ...styles.sparklineFixedStyle, height: `${height}px` }}>
-        <ResponsiveContainer width='100%' height='100%'>
-          <AreaChart data={chartData} margin={{ top: 5, right: 2, left: 2, bottom: 5 }}>
-            <defs>
-              <linearGradient id={gradientId} x1='0' y1='0' x2='0' y2='1'>
-                <stop offset='0%' stopColor={color} stopOpacity={0.5} />
-                <stop offset='100%' stopColor={color} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-
-            {/* YAxis handles the scaling/domain, hide it so it doesn't draw ticks/lines */}
-            <YAxis hide domain={[min - pad, max + pad]} />
-
-            <Area
-              type='monotone'
-              dataKey='value'
-              stroke={color}
-              strokeWidth={2}
-              fillOpacity={1}
-              fill={`url(#${gradientId})`}
-              isAnimationActive={true}
-              animationDuration={1000}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-};
+// One-line stand-in for a card whose readings are all zero, so quiet
+// conditions take a line instead of a grid of zeros.
+const QuietLine = ({ icon, text, color }: { icon: string; text: string; color: string }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: ink.secondary, fontSize: '0.85rem', fontWeight: 700 }}>
+    <Icon icon={icon} style={{ fontSize: '1.2rem', color }} />
+    {text}
+  </div>
+);
 
 export function MeteorologyDashboard() {
   const [windMode, setWindMode] = useState<'degree' | 'cardinal'>('degree');
@@ -200,6 +81,8 @@ export function MeteorologyDashboard() {
   // Dynamic Styles
   const isRaining = Number(rainRate.state) > 0;
   const isWindy = Number(windSpeed.state) > 30;
+  const noRain = allZero(rainRate.state, hourlyRain.state, dailyRain.state, rain24h.state);
+  const noSun = allZero(uvIndex.state, solarRadiation.state, solarLux.state);
 
   return (
     <div style={styles.containerStyle}>
@@ -222,13 +105,6 @@ export function MeteorologyDashboard() {
           100% { opacity: 1; box-shadow: 0 0 10px ${night.border}; }
         }
       `}</style>
-
-      <div style={styles.headerStyle}>
-        <div>
-          <div style={{ fontSize: '0.65rem', fontWeight: 800, color: ink.muted, textTransform: 'uppercase' }}>Meteorological Station</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: accent, textTransform: 'uppercase', lineHeight: 1 }}>Weather & Sky</div>
-        </div>
-      </div>
 
       {/* WEATHER ALERT BANNER */}
       {hasAlert && (
@@ -257,37 +133,20 @@ export function MeteorologyDashboard() {
       <div style={styles.mainGridStyle}>
         {/* COLUMN 1: AIR */}
         <div style={styles.scrollableColumnStyle}>
-          <div style={styles.sectionHeaderStyle}>Current Conditions</div>
-          <GlassCard title='Atmosphere'>
+          <GlassCard title='Current Conditions' grow>
             <div style={styles.cardGridStyle}>
               <BigMetric icon='mdi:thermometer' label='Temp' value={formatRawValue(temp.state, 1)} unit='°C' color={warning} />
               <BigMetric icon='mdi:account-question' label='Feels Like' value={formatRawValue(feelsLike.state, 1)} unit='°C' color={heat} />
               <BigMetric icon='mdi:water-percent' label='Humidity' value={formatRawValue(humidity.state, 0)} unit='%' color={accent} />
               <BigMetric icon='mdi:thermometer-water' label='Dew Point' value={formatRawValue(dewPoint.state, 1)} unit='°C' color={cool} />
             </div>
-            <SparklineChart entityId='sensor.gw3000b_outdoor_temperature' color={warning} height={140} />
-          </GlassCard>
-
-          <div style={styles.sectionHeaderStyle}>Comfort</div>
-          <GlassCard title='Derived'>
-            <div style={styles.cardGridStyle}>
-              <BigMetric
-                icon='mdi:snowflake-thermometer'
-                label='Wind Chill'
-                value={formatRawValue(windChill.state, 1)}
-                unit='°C'
-                color={frost}
-              />
-              {/* Sensor reports hPa — do not relabel this kPa. */}
-              <BigMetric icon='mdi:leaf' label='VPD' value={formatRawValue(vpd.state, 2)} unit='hPa' color='#8bc34a' />
-            </div>
+            <SparklineChart entityId='sensor.gw3000b_outdoor_temperature' color={warning} height='fill' />
           </GlassCard>
         </div>
 
         {/* COLUMN 2: WIND & PRESSURE */}
         <div style={styles.scrollableColumnStyle}>
-          <div style={styles.sectionHeaderStyle}>Wind Dynamics</div>
-          <GlassCard title='Wind Speed & Direction'>
+          <GlassCard title='Wind'>
             <div style={styles.cardGridStyle}>
               <BigMetric
                 icon='mdi:weather-windy'
@@ -314,9 +173,8 @@ export function MeteorologyDashboard() {
             </div>
           </GlassCard>
 
-          <div style={styles.sectionHeaderStyle}>Barometric Pressure</div>
-          <GlassCard title='Pressure Trend'>
-            <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+          <GlassCard title='Pressure' grow>
+            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', flex: 1, minHeight: 0 }}>
               <div style={styles.cardGridStyle}>
                 <BigMetric icon='mdi:gauge' label='Sea Level' value={formatRawValue(relPressure.state, 1)} unit='hPa' color='#78909c' />
                 <BigMetric
@@ -329,56 +187,85 @@ export function MeteorologyDashboard() {
               </div>
               {/* Trend is derived from sea-level pressure — the reading that is
                   actually comparable to a forecast. */}
-              <SparklineChart entityId='sensor.gw3000b_relative_pressure' color='#78909c' showTendency height={140} />
+              <SparklineChart entityId='sensor.gw3000b_relative_pressure' color='#78909c' showTendency height='fill' />
             </div>
           </GlassCard>
         </div>
 
         {/* COLUMN 3: PRECIPITATION & SOLAR */}
         <div style={styles.scrollableColumnStyle}>
-          <div style={styles.sectionHeaderStyle}>Precipitation Tracking</div>
-          <div style={isRaining ? { animation: 'pulse-rain 2s infinite', borderRadius: '16px' } : undefined}>
-            <GlassCard title='Rain Accumulation'>
+          {noRain ? (
+            <GlassCard title='Rain'>
+              <QuietLine icon='mdi:weather-sunny-off' text='No rain in 24 h' color='#26c6da' />
+            </GlassCard>
+          ) : (
+            <div style={isRaining ? { animation: 'pulse-rain 2s infinite', borderRadius: '16px' } : undefined}>
+              <GlassCard title='Rain'>
+                <div style={styles.cardGridStyle}>
+                  {/* 2dp: at 1dp any light drizzle reads as a flat 0.0 */}
+                  <BigMetric
+                    icon='mdi:weather-pouring'
+                    label='Rain Rate'
+                    value={formatRawValue(rainRate.state, 2)}
+                    unit='mm/h'
+                    color={cool}
+                  />
+                  <BigMetric
+                    icon='mdi:clock-outline'
+                    label='Past Hour'
+                    value={formatRawValue(hourlyRain.state, 1)}
+                    unit='mm'
+                    color='#26c6da'
+                  />
+                  <BigMetric icon='mdi:weather-rainy' label='Daily' value={formatRawValue(dailyRain.state, 1)} unit='mm' color='#2196f3' />
+                  <BigMetric icon='mdi:history' label='24h Rain' value={formatRawValue(rain24h.state, 1)} unit='mm' color='#3f51b5' />
+                </div>
+              </GlassCard>
+            </div>
+          )}
+
+          {noSun ? (
+            <GlassCard title='Solar'>
+              <QuietLine icon='mdi:weather-night' text='No sunlight' color={frost} />
+            </GlassCard>
+          ) : (
+            <GlassCard title='Solar'>
               <div style={styles.cardGridStyle}>
-                {/* 2dp: at 1dp any light drizzle reads as a flat 0.0 */}
+                {/* Colour + band make the UV number actionable at a glance. */}
                 <BigMetric
-                  icon='mdi:weather-pouring'
-                  label='Rain Rate'
-                  value={formatRawValue(rainRate.state, 2)}
-                  unit='mm/h'
-                  color={cool}
+                  icon='mdi:sun-wireless'
+                  label={`UV · ${uvBand.label}`}
+                  value={formatRawValue(uvIndex.state, 0)}
+                  color={uvBand.color}
                 />
                 <BigMetric
-                  icon='mdi:clock-outline'
-                  label='Past Hour'
-                  value={formatRawValue(hourlyRain.state, 1)}
-                  unit='mm'
-                  color='#26c6da'
+                  icon='mdi:solar-power'
+                  label='Irradiance'
+                  value={formatRawValue(solarRadiation.state, 0)}
+                  unit='W/m²'
+                  color={warning}
                 />
-                <BigMetric icon='mdi:weather-rainy' label='Daily' value={formatRawValue(dailyRain.state, 1)} unit='mm' color='#2196f3' />
-                <BigMetric icon='mdi:history' label='24h Rain' value={formatRawValue(rain24h.state, 1)} unit='mm' color='#3f51b5' />
+                <BigMetric
+                  icon='mdi:brightness-5'
+                  label='Illuminance'
+                  value={formatRawValue(solarLux.state, 0)}
+                  unit='lx'
+                  color={warning}
+                />
               </div>
             </GlassCard>
-          </div>
-
-          <div style={styles.sectionHeaderStyle}>Solar & Light</div>
-          <GlassCard title='Radiation'>
+          )}
+          <GlassCard title='Comfort'>
             <div style={styles.cardGridStyle}>
-              {/* Colour + band make the UV number actionable at a glance. */}
               <BigMetric
-                icon='mdi:sun-wireless'
-                label={`UV · ${uvBand.label}`}
-                value={formatRawValue(uvIndex.state, 0)}
-                color={uvBand.color}
+                icon='mdi:snowflake-thermometer'
+                label='Wind Chill'
+                value={formatRawValue(windChill.state, 1)}
+                unit='°C'
+                color={frost}
               />
-              <BigMetric
-                icon='mdi:solar-power'
-                label='Irradiance'
-                value={formatRawValue(solarRadiation.state, 0)}
-                unit='W/m²'
-                color={warning}
-              />
-              <BigMetric icon='mdi:brightness-5' label='Illuminance' value={formatRawValue(solarLux.state, 0)} unit='lx' color={warning} />
+              {/* Sensor reports hPa — do not relabel this kPa. */}
+              <BigMetric icon='mdi:leaf' label='VPD' value={formatRawValue(vpd.state, 2)} unit='hPa' color='#8bc34a' />
             </div>
           </GlassCard>
         </div>

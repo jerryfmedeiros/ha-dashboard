@@ -1,5 +1,5 @@
 import React from 'react';
-import { fill, ink } from './tokens';
+import { fill } from './tokens';
 
 export const containerStyle: React.CSSProperties = {
   width: '100%',
@@ -12,14 +12,6 @@ export const containerStyle: React.CSSProperties = {
   backgroundColor: 'transparent',
 };
 
-export const headerStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'flex-end',
-  marginBottom: '0.5rem',
-  flexShrink: 0,
-};
-
 export const mainGridStyle: React.CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(3, 1fr)',
@@ -27,16 +19,6 @@ export const mainGridStyle: React.CSSProperties = {
   flex: 1,
   minHeight: 0,
   overflow: 'hidden',
-};
-
-export const sectionHeaderStyle: React.CSSProperties = {
-  fontSize: '0.65rem',
-  fontWeight: 900,
-  color: ink.muted,
-  textTransform: 'uppercase',
-  letterSpacing: '1.5px',
-  marginBottom: '0.2rem',
-  marginTop: '0.2rem',
 };
 
 export const cardGridStyle: React.CSSProperties = {
@@ -69,14 +51,14 @@ export const tendencyRowStyle: React.CSSProperties = {
 };
 
 export const tendencyLabelStyle: React.CSSProperties = {
-  fontSize: '0.55rem',
+  fontSize: '0.7rem',
   fontWeight: 900,
   letterSpacing: '0.5px',
 };
 
 export const tendencyDeltaStyle: React.CSSProperties = {
   marginLeft: 'auto',
-  fontSize: '0.55rem',
+  fontSize: '0.7rem',
   fontWeight: 700,
   color: 'rgba(255,255,255,0.35)',
 };

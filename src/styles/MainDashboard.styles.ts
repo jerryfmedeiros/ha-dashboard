@@ -587,7 +587,7 @@ export const planeIconStyle: CSSProperties = {
 
 export const planeInfoStyle: CSSProperties = {
   marginLeft: '6px',
-  fontSize: '8px',
+  fontSize: '11px',
   color: ink.muted,
   whiteSpace: 'nowrap',
 };

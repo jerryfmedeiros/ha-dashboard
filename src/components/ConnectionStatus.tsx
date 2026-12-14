@@ -158,7 +158,7 @@ export function ConnectionStatus() {
         // height on a small tablet; only a fault expands into a full badge.
         padding: view.isFault ? '5px 2px' : '0',
         borderRadius: '10px',
-        width: view.isFault ? '44px' : '14px',
+        width: view.isFault ? '64px' : '14px',
         height: view.isFault ? 'auto' : '14px',
         boxSizing: 'border-box',
         backgroundColor: view.isFault ? alpha(danger, 0.15) : 'transparent',
@@ -184,8 +184,8 @@ export function ConnectionStatus() {
       {view.isFault ? (
         <>
           <Icon icon={view.icon} style={{ fontSize: '15px', color: view.color }} />
-          <span style={{ fontSize: '0.4rem', fontWeight: 800, letterSpacing: '0.3px', color: view.color }}>{view.label}</span>
-          {outageLabel && <span style={{ fontSize: '0.4rem', fontWeight: 700, color: view.color, opacity: 0.75 }}>{outageLabel}</span>}
+          <span style={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.3px', color: view.color }}>{view.label}</span>
+          {outageLabel && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: view.color, opacity: 0.75 }}>{outageLabel}</span>}
         </>
       ) : (
         // Healthy / transitional: a bare dot. Detail lives in the tooltip.

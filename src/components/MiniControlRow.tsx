@@ -85,7 +85,7 @@ export function MiniControlRow({ entity: entityId, icon }: { entity: EntityName;
             borderRadius: '10px',
             backgroundColor: isPressed ? ink.faint : fill.hover,
             color: ink.primary,
-            fontSize: '0.65rem',
+            fontSize: '0.7rem',
             fontWeight: 800,
             textTransform: 'uppercase',
             display: 'flex',

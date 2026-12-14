@@ -1,21 +1,29 @@
 import React from 'react';
 import { Icon } from '@iconify/react';
 import { accent, alpha, danger, fill, ink, night, shade, warning } from '../styles/tokens';
+import { isUnavailable } from '../utils/format';
 
 // Explicitly define what a sensor value can be
 type DisplayValue = string | number | undefined | null;
 
-export const SafeValue = ({ value, fallback = '--' }: { value: DisplayValue; fallback?: string }) => <span>{value ?? fallback}</span>;
+// 'unknown' / 'unavailable' are HA states, not readings: show the fallback
+// instead of printing the raw word next to a unit.
+export const SafeValue = ({ value, fallback = '--' }: { value: DisplayValue; fallback?: string }) => (
+  <span>{isUnavailable(value) ? fallback : value}</span>
+);
 export const GlassCard = ({
   title,
   children,
   statusColor,
   nightMode,
+  grow,
 }: {
   title: string;
   children: React.ReactNode;
   statusColor?: string;
   nightMode?: boolean;
+  /** Take the remaining height of a flex column (e.g. a card holding a chart). */
+  grow?: boolean;
 }) => (
   <div
     style={{
@@ -30,11 +38,12 @@ export const GlassCard = ({
       boxSizing: 'border-box', // Prevents padding from cutting off the right side
       width: '100%',
       overflow: 'hidden',
+      ...(grow ? { flex: 1, minHeight: 0 } : {}),
     }}
   >
     <div
       style={{
-        fontSize: '0.65rem',
+        fontSize: '0.7rem',
         fontWeight: 800,
         color: nightMode ? danger : ink.muted,
         textTransform: 'uppercase',
@@ -73,28 +82,28 @@ export const BigMetric = ({
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      padding: '8px 4px',
-      backgroundColor: nightMode ? night.wash : shade.inset,
+      // Flat: the parent GlassCard is already the container, so a second
+      // inset well per metric only spent padding the label then lacked.
+      padding: '4px 2px',
       borderRadius: '10px',
-      border: nightMode ? '1px solid rgba(255, 68, 68, 0.1)' : `1px solid ${fill.faint}`,
       minWidth: 0,
-      gap: '1px',
+      overflow: 'hidden',
+      gap: '2px',
       cursor: onClick ? 'pointer' : 'default',
       transition: 'all 0.2s ease',
     }}
   >
     <Icon icon={icon} style={{ fontSize: '1.2rem', color: nightMode ? danger : color, marginBottom: '1px', ...iconStyle }} />
     <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px' }}>
-      <span style={{ fontSize: '1.1rem', fontWeight: 900, color: nightMode ? danger : ink.primary, lineHeight: 1 }}>
+      <span style={{ fontSize: '1.2rem', fontWeight: 900, color: nightMode ? danger : ink.primary, lineHeight: 1 }}>
         <SafeValue value={value} />
       </span>
-      {unit && (
+      {unit && !isUnavailable(value) && (
         <span
           style={{
-            fontSize: '0.6rem',
+            fontSize: '0.7rem',
             fontWeight: 700,
             color: nightMode ? alpha(danger, 0.6) : ink.half,
-            textTransform: 'lowercase',
           }}
         >
           {unit}
@@ -103,11 +112,15 @@ export const BigMetric = ({
     </div>
     <span
       style={{
-        fontSize: '0.55rem',
+        fontSize: '0.7rem',
         fontWeight: 800,
-        color: nightMode ? alpha(danger, 0.4) : ink.faint,
+        color: nightMode ? alpha(danger, 0.5) : ink.muted,
         textTransform: 'uppercase',
-        letterSpacing: '0.5px',
+        letterSpacing: '0.3px',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        maxWidth: '100%',
       }}
     >
       {label}
@@ -161,9 +174,9 @@ export const CompactSensor = ({
     }}
   >
     <Icon icon={icon} style={{ fontSize: '0.8rem', color: color }} />
-    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: ink.primary }}>
+    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: ink.primary }}>
       <SafeValue value={value} />
-      <span style={{ fontSize: '0.5rem', opacity: 0.5, marginLeft: '1px' }}>{unit}</span>
+      {!isUnavailable(value) && <span style={{ fontSize: '0.7rem', opacity: 0.5, marginLeft: '1px' }}>{unit}</span>}
     </span>
   </div>
 );

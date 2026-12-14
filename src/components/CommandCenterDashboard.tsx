@@ -46,7 +46,7 @@ export function SectionDivider({ label }: SectionDividerProps) {
     >
       <span
         style={{
-          fontSize: '0.65rem',
+          fontSize: '0.7rem',
           textTransform: 'uppercase',
           color: ink.muted,
           fontWeight: 600,
@@ -84,11 +84,6 @@ export function CommandCenterDashboard() {
 
   return (
     <div style={styles.dashboardWrapperStyle}>
-      <div style={styles.headerStyle}>
-        <div style={styles.subtitleStyle}>Home Automation</div>
-        <div style={styles.titleStyle}>Command Center</div>
-      </div>
-
       <div
         style={{
           display: 'grid',

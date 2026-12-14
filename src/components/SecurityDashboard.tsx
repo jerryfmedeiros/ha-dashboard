@@ -16,6 +16,92 @@ const SECURITY_CAMERAS = [
 
 type SecurityCamera = (typeof SECURITY_CAMERAS)[number]['entity'];
 
+// Three states, not two: an offline contact sensor must not read as "Closed".
+type Status = 'ok' | 'problem' | 'unknown';
+type Reading = { text: string; status: Status };
+
+const OFFLINE = ['unknown', 'unavailable', '', undefined];
+
+const contactReading = (state: string | undefined): Reading => {
+  if (OFFLINE.includes(state)) return { text: '--', status: 'unknown' };
+  return state === 'on' ? { text: 'Open', status: 'problem' } : { text: 'Closed', status: 'ok' };
+};
+
+const lockReading = (state: string | undefined): Reading => {
+  if (OFFLINE.includes(state)) return { text: '--', status: 'unknown' };
+  if (state === 'locked') return { text: 'Locked', status: 'ok' };
+  // unlocked / jammed / open / locking … — anything else needs a look.
+  const label = (state ?? '').replace(/_/g, ' ');
+  return { text: label.charAt(0).toUpperCase() + label.slice(1), status: 'problem' };
+};
+
+const coverReading = (state: string | undefined): Reading => {
+  if (OFFLINE.includes(state)) return { text: '--', status: 'unknown' };
+  if (state === 'closed') return { text: 'Closed', status: 'ok' };
+  return { text: (state ?? '').charAt(0).toUpperCase() + (state ?? '').slice(1), status: 'problem' };
+};
+
+// Problem colour per kind of opening: an open door is urgent, an unlocked lock
+// or open garage is a warning, a dead sensor is muted. Locks keep a green "ok"
+// (locked is a positive state); a closed door is just the quiet default.
+const readingColor = (r: Reading, problemColor: string, okColor: string = muted) =>
+  r.status === 'ok' ? okColor : r.status === 'problem' ? problemColor : muted;
+
+/** Camera tile, or a dimmed placeholder when HA reports the camera offline. */
+const CameraSlot = ({ entity, label, onOpen }: { entity: SecurityCamera; label: string; onOpen: () => void }) => {
+  const cam = useEntity(entity);
+  const offline = cam.state === 'unavailable' || cam.state === 'unknown';
+  return (
+    <div
+      style={{ ...styles.cameraWrapperStyle, position: 'relative', overflow: 'hidden', cursor: offline ? 'default' : 'pointer' }}
+      onClick={offline ? undefined : onOpen}
+    >
+      {offline ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+            backgroundColor: fill.faint,
+            color: ink.muted,
+            fontSize: '0.8rem',
+            fontWeight: 800,
+          }}
+        >
+          <Icon icon='mdi:cctv-off' style={{ fontSize: '1.8rem' }} />
+          Camera offline
+        </div>
+      ) : (
+        <>
+          {/* Click catcher overlay ensures the div's onClick fires */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 10 }} />
+          <CameraCard hideName entity={entity} view='motion' hideFooter hideViewControls style={styles.cameraCardStyle} />
+        </>
+      )}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '8px',
+          left: '8px',
+          zIndex: 11,
+          backgroundColor: shade.dark,
+          padding: '2px 8px',
+          borderRadius: '6px',
+          fontSize: '0.7rem',
+          fontWeight: 800,
+          color: ink.primary,
+        }}
+      >
+        {label.toUpperCase()}
+      </div>
+    </div>
+  );
+};
+
 /** How long to wait for HA to report 'disarmed' before calling the PIN wrong. */
 const DISARM_TIMEOUT_MS = 3000;
 
@@ -36,6 +122,30 @@ export function SecurityDashboard() {
   const sorentoLock = useEntity('lock.sorento_uma_ex_v6_premium_door_lock');
   const garageCover = useEntity('cover.garage_door');
   const manDoor = useEntity('binary_sensor.garage_man_door_sensor_contact_door');
+
+  const perimeter = [
+    { label: 'Front lock', reading: lockReading(frontLock.state), problemColor: warning },
+    { label: 'Front door', reading: contactReading(frontDoor.state), problemColor: danger },
+    { label: 'Back lock', reading: lockReading(backLock.state), problemColor: warning },
+    { label: 'Back door', reading: contactReading(backDoor.state), problemColor: danger },
+    { label: 'Sorento', reading: lockReading(sorentoLock.state), problemColor: warning },
+    { label: 'Garage', reading: coverReading(garageCover.state), problemColor: warning },
+    { label: 'Man door', reading: contactReading(manDoor.state), problemColor: danger },
+  ];
+  const [frontLockR, frontDoorR, backLockR, backDoorR, sorentoR, garageR, manDoorR] = perimeter.map(p => p.reading);
+  const problems = perimeter.filter(p => p.reading.status === 'problem');
+  const unknowns = perimeter.filter(p => p.reading.status === 'unknown');
+  // One line answering "is the house secure?" — exceptions named, normal states
+  // summarised. Shown in the alarm card so tile positions never move.
+  const summary =
+    problems.length > 0
+      ? {
+          text: problems.map(p => `${p.label} ${p.reading.text.toLowerCase()}`).join(' · '),
+          color: problems.some(p => p.problemColor === danger) ? danger : warning,
+        }
+      : unknowns.length > 0
+        ? { text: `No data: ${unknowns.map(p => p.label.toLowerCase()).join(', ')}`, color: muted }
+        : { text: 'All doors closed and locked', color: success };
 
   // Modal States
   const [expandedCamera, setExpandedCamera] = useState<SecurityCamera | null>(null);
@@ -100,42 +210,11 @@ export function SecurityDashboard() {
 
   return (
     <div style={styles.dashboardWrapperStyle}>
-      <div style={styles.headerWrapperStyle}>
-        <div style={styles.perimeterStatusStyle}>Perimeter Status</div>
-        <div style={styles.mainTitleStyle}>Security Overview</div>
-      </div>
-
       <div style={styles.macroLayoutStyle}>
         {/* CAMERA GRID */}
         <div style={{ ...styles.cameraGridStyle, flex: 1.8 }}>
           {SECURITY_CAMERAS.map(cam => (
-            <div
-              key={cam.entity}
-              style={{ ...styles.cameraWrapperStyle, position: 'relative', overflow: 'hidden', cursor: 'pointer' }}
-              onClick={() => setExpandedCamera(cam.entity)}
-            >
-              {/* THE FIX: Click catcher overlay ensures the div's onClick fires */}
-              <div style={{ position: 'absolute', inset: 0, zIndex: 10 }} />
-
-              <CameraCard hideName entity={cam.entity} view='motion' hideFooter hideViewControls style={styles.cameraCardStyle} />
-
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '8px',
-                  left: '8px',
-                  zIndex: 11,
-                  backgroundColor: shade.dark,
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  fontSize: '0.6rem',
-                  fontWeight: 800,
-                  color: ink.primary,
-                }}
-              >
-                {cam.label.toUpperCase()}
-              </div>
-            </div>
+            <CameraSlot key={cam.entity} entity={cam.entity} label={cam.label} onOpen={() => setExpandedCamera(cam.entity)} />
           ))}
         </div>
 
@@ -159,7 +238,7 @@ export function SecurityDashboard() {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: '1.2rem', fontWeight: 900, color: ink.primary }}>{getStatusText()}</span>
-                  <span style={{ fontSize: '0.6rem', fontWeight: 800, color: ink.muted }}>TAP TO MANAGE PERIMETER</span>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: summary.color, lineHeight: 1.25 }}>{summary.text}</span>
                 </div>
               </div>
             </GlassCard>
@@ -168,54 +247,29 @@ export function SecurityDashboard() {
           <GlassCard title='House Perimeter'>
             <div style={{ display: 'flex', gap: '8px' }}>
               <BigMetric
-                icon={frontLock.state === 'locked' ? 'mdi:lock' : 'mdi:lock-open-variant'}
+                icon={frontLockR.status === 'problem' ? 'mdi:lock-open-variant' : 'mdi:lock'}
                 label='Front Lock'
-                value={frontLock.state}
-                color={frontLock.state === 'locked' ? success : warning}
-              />
-              <BigMetric
-                icon='mdi:door'
-                label='Front Door'
-                value={frontDoor.state === 'on' ? 'Open' : 'Closed'}
-                color={frontDoor.state === 'on' ? danger : muted}
+                value={frontLockR.text}
+                color={readingColor(frontLockR, warning, success)}
               />
             </div>
+              <BigMetric icon='mdi:door' label='Front Door' value={frontDoorR.text} color={readingColor(frontDoorR, danger)} />
             <div style={{ display: 'flex', gap: '8px' }}>
               <BigMetric
-                icon={backLock.state === 'locked' ? 'mdi:lock' : 'mdi:lock-open-variant'}
+                icon={backLockR.status === 'problem' ? 'mdi:lock-open-variant' : 'mdi:lock'}
                 label='Back Lock'
-                value={backLock.state}
-                color={backLock.state === 'locked' ? success : warning}
-              />
-              <BigMetric
-                icon='mdi:door'
-                label='Back Door'
-                value={backDoor.state === 'on' ? 'Open' : 'Closed'}
-                color={backDoor.state === 'on' ? danger : muted}
+                value={backLockR.text}
+                color={readingColor(backLockR, warning, success)}
               />
             </div>
+              <BigMetric icon='mdi:door' label='Back Door' value={backDoorR.text} color={readingColor(backDoorR, danger)} />
           </GlassCard>
 
           <GlassCard title='Garage & Auto'>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <BigMetric
-                icon='mdi:car'
-                label='Sorento'
-                value={sorentoLock.state === 'locked' ? 'Locked' : 'Unlocked'}
-                color={sorentoLock.state === 'locked' ? success : warning}
-              />
-              <BigMetric
-                icon='mdi:garage'
-                label='Garage'
-                value={garageCover.state}
-                color={garageCover.state === 'closed' ? muted : warning}
-              />
-              <BigMetric
-                icon='mdi:door'
-                label='Man Door'
-                value={manDoor.state === 'on' ? 'Open' : 'Closed'}
-                color={manDoor.state === 'on' ? danger : muted}
-              />
+              <BigMetric icon='mdi:car' label='Sorento' value={sorentoR.text} color={readingColor(sorentoR, warning, success)} />
+              <BigMetric icon='mdi:garage' label='Garage' value={garageR.text} color={readingColor(garageR, warning)} />
+              <BigMetric icon='mdi:door' label='Man Door' value={manDoorR.text} color={readingColor(manDoorR, danger)} />
             </div>
           </GlassCard>
         </div>

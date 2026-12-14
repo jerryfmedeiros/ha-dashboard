@@ -50,7 +50,7 @@ export const dataRowStyle: React.CSSProperties = {
 };
 
 export const labelStyle: React.CSSProperties = {
-  fontSize: '0.65rem', // Smaller label
+  fontSize: '0.7rem', // Smaller label
   fontWeight: 800,
   color: ink.half,
   textTransform: 'uppercase',
@@ -64,7 +64,7 @@ export const valueStyle: React.CSSProperties = {
 };
 
 export const unitStyle: React.CSSProperties = {
-  fontSize: '0.65rem',
+  fontSize: '0.7rem',
   fontWeight: 700,
   color: ink.muted,
   marginLeft: '2px',
@@ -93,7 +93,7 @@ export const chartLoadingStyle: React.CSSProperties = {
 };
 
 export const chartLoadingSubStyle: React.CSSProperties = {
-  fontSize: '0.6rem',
+  fontSize: '0.7rem',
   marginTop: '2px',
   opacity: 0.7,
 };

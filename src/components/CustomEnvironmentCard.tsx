@@ -106,10 +106,10 @@ export const CustomEnvironmentCard = ({ onClick }: { onClick: () => void }) => {
             {activeFlights.map(flight => (
               <div key={flight.id} style={{ display: 'flex', alignItems: 'center' }}>
                 <Icon icon='mdi:airplane' style={{ fontSize: '11px', transform: 'rotate(90deg)', color: ink.secondary }} />
-                <span style={{ marginLeft: '6px', fontSize: '9px', fontWeight: 'bold', color: 'rgba(255, 255, 255, 0.9)' }}>
+                <span style={{ marginLeft: '6px', fontSize: '11px', fontWeight: 'bold', color: 'rgba(255, 255, 255, 0.9)' }}>
                   {flight.callsign} ({flight.model}) {/* Added Model Here */}
                 </span>
-                <span style={{ marginLeft: '4px', fontSize: '9px', color: ink.secondary }}>
+                <span style={{ marginLeft: '4px', fontSize: '11px', color: ink.secondary }}>
                   {flight.from} ➔ {flight.to}
                 </span>
               </div>

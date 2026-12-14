@@ -111,7 +111,7 @@ const styles: Record<string, React.CSSProperties> = {
     width: '100%',
   },
   title: { fontSize: '1rem', fontWeight: 900, color: ink.primary, letterSpacing: '0.5px' },
-  subtitle: { fontSize: '0.65rem', fontWeight: 700, color: ink.muted, textTransform: 'uppercase' },
+  subtitle: { fontSize: '0.7rem', fontWeight: 700, color: ink.muted, textTransform: 'uppercase' },
   display: {
     width: '100%',
     height: '54px',
@@ -127,7 +127,7 @@ const styles: Record<string, React.CSSProperties> = {
   placeholder: { fontSize: '0.7rem', fontWeight: 800, letterSpacing: '2px', color: ink.ghost },
   dots: { display: 'flex', gap: '10px' },
   dot: { width: '12px', height: '12px', borderRadius: '50%', backgroundColor: accent, display: 'block' },
-  message: { fontSize: '0.65rem', fontWeight: 800, minHeight: '1rem', textTransform: 'uppercase' },
+  message: { fontSize: '0.7rem', fontWeight: 800, minHeight: '1rem', textTransform: 'uppercase' },
   grid: {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, 1fr)',

@@ -88,7 +88,7 @@ function CustomSecurityItem({ entityId }: { entityId: SecurityEntity }) {
         </div>
         <div
           style={{
-            fontSize: '0.6rem',
+            fontSize: '0.7rem',
             fontWeight: 800,
             color: ink.faint,
             textTransform: 'uppercase',

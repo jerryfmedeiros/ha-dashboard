@@ -638,7 +638,7 @@ export function MediaDashboard() {
               {queueItems.length > 0 && (
                 <span
                   onClick={() => mediaPlayerService.clear_playlist({ target: { entity_id: selectedEntity as string } })}
-                  style={{ color: S.THEME.accent, fontSize: '0.65rem', fontWeight: 700, cursor: 'pointer' }}
+                  style={{ color: S.THEME.accent, fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
                 >
                   CLEAR
                 </span>
@@ -677,7 +677,7 @@ export function MediaDashboard() {
                 </div>
                 <div style={S.listStyles.itemInfo}>
                   <div style={S.listStyles.itemTitle(false)}>{item.name}</div>
-                  <div style={{ fontSize: '0.65rem', color: S.THEME.textSub, textTransform: 'uppercase' }}>{item.media_type}</div>
+                  <div style={{ fontSize: '0.7rem', color: S.THEME.textSub, textTransform: 'uppercase' }}>{item.media_type}</div>
                 </div>
               </div>
               {expandedItemUri === item.uri && (

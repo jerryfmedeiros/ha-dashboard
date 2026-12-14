@@ -17,27 +17,6 @@ export const dashboardWrapperStyle: React.CSSProperties = {
   boxSizing: 'border-box',
 };
 
-export const headerWrapperStyle: React.CSSProperties = {
-  marginBottom: '0.5rem',
-  flexShrink: 0,
-};
-
-export const perimeterStatusStyle: React.CSSProperties = {
-  fontSize: '0.65rem',
-  fontWeight: 900,
-  color: THEME.accent,
-  textTransform: 'uppercase',
-  letterSpacing: '1.5px',
-};
-
-export const mainTitleStyle: React.CSSProperties = {
-  fontSize: '1.6rem',
-  fontWeight: 900,
-  color: ink.primary,
-  textTransform: 'uppercase',
-  lineHeight: '1',
-};
-
 export const macroLayoutStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'row',
@@ -123,7 +102,7 @@ export const entitiesCardStyle: React.CSSProperties = {
 };
 
 export const internalHeaderStyle: React.CSSProperties = {
-  fontSize: '0.65rem',
+  fontSize: '0.7rem',
   fontWeight: 900,
   color: THEME.header,
   textTransform: 'uppercase',

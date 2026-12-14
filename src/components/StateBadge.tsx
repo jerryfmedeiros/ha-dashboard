@@ -48,7 +48,7 @@ export const StateBadge = ({
       {label && (
         <span
           style={{
-            fontSize: '0.65rem',
+            fontSize: '0.7rem',
             fontWeight: 800,
             textTransform: 'uppercase',
             letterSpacing: '0.5px',

@@ -43,7 +43,7 @@ export const dividerStyle: React.CSSProperties = {
 
 // --- UTILITIES ---
 export const sectionTitleStyle: React.CSSProperties = {
-  fontSize: '0.65rem',
+  fontSize: '0.7rem',
   fontWeight: 800,
   color: 'var(--ha-secondary-text-color, #9e9e9e)',
   textTransform: 'uppercase',
@@ -78,7 +78,7 @@ export const utilityValueStyle: React.CSSProperties = {
 };
 
 export const utilityUnitStyle: React.CSSProperties = {
-  fontSize: '0.65rem',
+  fontSize: '0.7rem',
   color: 'var(--ha-secondary-text-color, #9e9e9e)',
   fontWeight: 600,
   marginLeft: '2px',

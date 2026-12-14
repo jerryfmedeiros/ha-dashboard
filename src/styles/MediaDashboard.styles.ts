@@ -137,7 +137,7 @@ export const listStyles = {
     overflow: 'hidden',
     textOverflow: 'ellipsis',
   }),
-  itemSubtitle: { fontSize: '0.65rem', color: THEME.textSub } as CSSProperties,
+  itemSubtitle: { fontSize: '0.7rem', color: THEME.textSub } as CSSProperties,
   resultItem: (isExpanded: boolean): CSSProperties => ({
     display: 'flex',
     flexDirection: 'column',

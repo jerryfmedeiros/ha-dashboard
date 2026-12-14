@@ -26,3 +26,15 @@ export const formatWithUnit = (val: string | number | undefined | null, unit: st
   const formatted = formatNumber(val, decimals, fallback);
   return formatted === fallback ? fallback : `${formatted}${unit}`;
 };
+
+/** ISO timestamp → "5m ago" / "3h ago" / "2d ago", or '--' when unknown. */
+export const timeAgo = (iso: string | undefined, now: number): string => {
+  if (isUnavailable(iso)) return '--';
+  const then = Date.parse(iso as string);
+  if (isNaN(then)) return '--';
+  const mins = Math.max(0, Math.round((now - then) / 60000));
+  if (mins < 1) return 'now';
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60 * 24) return `${Math.floor(mins / 60)}h ago`;
+  return `${Math.floor(mins / (60 * 24))}d ago`;
+};

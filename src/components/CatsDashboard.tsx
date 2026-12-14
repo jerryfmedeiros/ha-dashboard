@@ -5,7 +5,7 @@ import type { HassEntityWithService } from '@hakit/core';
 import { Icon } from '@iconify/react';
 import * as styles from '../styles/CatsDashboard.styles';
 import { BigMetric, GlassCard } from './MetricUi';
-import { formatNumber, formatScaled, isUnavailable } from '../utils/format';
+import { formatNumber, formatScaled, isUnavailable, timeAgo } from '../utils/format';
 import { accent, alpha, danger, fill, ink, shade, success, violet, warning } from '../styles/tokens';
 
 // ==========================================
@@ -24,18 +24,6 @@ const num = (val: string | number | undefined | null): number | null => {
   return isNaN(n) ? null : n;
 };
 
-/** ISO timestamp → "12m ago" / "3h ago" / "2d ago". */
-const timeAgo = (iso: string | undefined, now: number): string => {
-  if (isUnavailable(iso)) return '--';
-  const then = Date.parse(iso as string);
-  if (isNaN(then)) return '--';
-  const mins = Math.max(0, Math.round((now - then) / 60000));
-  if (mins < 1) return 'now';
-  if (mins < 60) return `${mins}m ago`;
-  if (mins < 60 * 24) return `${Math.floor(mins / 60)}h ago`;
-  return `${Math.floor(mins / (60 * 24))}d ago`;
-};
-
 /** ISO timestamp → local "7:30 PM", or null when unknown. */
 const clockTime = (iso: string | undefined): string | null => {
   if (isUnavailable(iso)) return null;
@@ -43,7 +31,7 @@ const clockTime = (iso: string | undefined): string | null => {
   return isNaN(t.getTime()) ? null : t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
 
-const sectionLabelStyle: React.CSSProperties = { fontSize: '0.55rem', opacity: 0.4, fontWeight: 800, letterSpacing: '0.5px' };
+const sectionLabelStyle: React.CSSProperties = { fontSize: '0.7rem', opacity: 0.4, fontWeight: 800, letterSpacing: '0.5px' };
 
 /** Thin horizontal gauge, with an optional tick (e.g. the low-water threshold). */
 const Bar = ({ pct, color, markerPct }: { pct: number | null; color: string; markerPct?: number | null }) => (
@@ -79,9 +67,7 @@ const Chip = ({ icon, label, color }: { icon: string; label: string; color: stri
     }}
   >
     <Icon icon={icon} style={{ color, fontSize: '0.85rem', flexShrink: 0 }} />
-    <span style={{ fontSize: '0.55rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-      {label}
-    </span>
+    <span style={{ fontSize: '0.7rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
   </div>
 );
 
@@ -107,7 +93,7 @@ const Segmented = ({
             textAlign: 'center',
             padding: '5px 2px',
             borderRadius: '6px',
-            fontSize: '0.55rem',
+            fontSize: '0.7rem',
             fontWeight: 900,
             cursor: isActive ? 'default' : 'pointer',
             background: isActive ? alpha(accent, 0.2) : 'transparent',
@@ -165,7 +151,7 @@ const MaintenanceRow = ({
     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
       <Icon icon={icon} style={{ color: barColor, fontSize: '0.9rem', flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.55rem', fontWeight: 800 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 800 }}>
           <span style={{ color: ink.faint }}>{label}</span>
           <span>{days === null ? '--' : `${days}d`}</span>
         </div>
@@ -181,7 +167,7 @@ const MaintenanceRow = ({
           borderRadius: '6px',
           background: armed ? alpha(danger, 0.25) : fill.hairline,
           color: armed ? danger : ink.faint,
-          fontSize: '0.5rem',
+          fontSize: '0.7rem',
           fontWeight: 900,
           display: 'flex',
           alignItems: 'center',
@@ -197,7 +183,7 @@ const MaintenanceRow = ({
 
 /** Camera thumbnail with a BUSY pill driven by the area presence sensor. */
 const CameraTile = ({ entity, busy, onOpen }: { entity: CameraEntity; busy: boolean; onOpen: () => void }) => (
-  <div style={{ flex: 1, cursor: 'pointer', position: 'relative' }} onClick={onOpen}>
+  <div style={{ flex: 1, minWidth: 0, cursor: 'pointer', position: 'relative', overflow: 'hidden', borderRadius: '12px' }} onClick={onOpen}>
     {/* Click Catcher Overlay */}
     <div style={{ position: 'absolute', inset: 0, zIndex: 10 }} />
     <CameraCard entity={entity} hideName hideFooter view='motion' style={{ width: '100%', height: '100%', borderRadius: '12px' }} />
@@ -215,7 +201,7 @@ const CameraTile = ({ entity, busy, onOpen }: { entity: CameraEntity; busy: bool
           color: '#000',
           padding: '2px 8px',
           borderRadius: '10px',
-          fontSize: '0.55rem',
+          fontSize: '0.7rem',
           fontWeight: 900,
         }}
       >
@@ -242,7 +228,6 @@ const CatRow = ({
   color,
   avatar,
   age,
-  breed,
   weighIn,
   profileWeight,
   litter,
@@ -253,7 +238,6 @@ const CatRow = ({
   color: string;
   avatar: string | null;
   age: string | undefined;
-  breed: string | undefined;
   weighIn: WeighIn | null;
   profileWeight: string | undefined;
   litter: string | undefined;
@@ -286,10 +270,10 @@ const CatRow = ({
           )}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: '0.65rem', fontWeight: 900, color }}>{name.toUpperCase()}</div>
+          <div style={{ fontSize: '0.7rem', fontWeight: 900, color }}>{name.toUpperCase()}</div>
           <div
             style={{
-              fontSize: '0.5rem',
+              fontSize: '0.7rem',
               color: ink.faint,
               fontWeight: 700,
               whiteSpace: 'nowrap',
@@ -297,15 +281,16 @@ const CatRow = ({
               textOverflow: 'ellipsis',
             }}
           >
-            {[!isUnavailable(age) && `${age}y`, !isUnavailable(breed) && breed].filter(Boolean).join(' · ')}
+            {/* Breed dropped: static profile text that was always ellipsised at tablet width. */}
+            {!isUnavailable(age) && `${age} yrs`}
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 900, lineHeight: 1 }}>
             {weight}
-            <span style={{ fontSize: '0.5rem', opacity: 0.5 }}>kg</span>
+            <span style={{ fontSize: '0.7rem', opacity: 0.5 }}>kg</span>
           </div>
-          <div style={{ fontSize: '0.45rem', color: ink.faint, fontWeight: 700 }}>{weighIn ? 'SCALE' : 'PROFILE'}</div>
+          <div style={{ fontSize: '0.7rem', color: ink.faint, fontWeight: 700 }}>{weighIn ? 'SCALE' : 'PROFILE'}</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: '3px' }}>
@@ -334,7 +319,7 @@ const LitterBoxRow = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
       <div style={sectionLabelStyle}>{label}</div>
       <div style={{ display: 'flex', gap: '3px' }}>
-        <LitterTile icon='mdi:star-four-points' label='Litter' value={state || '--'} color={levelBad ? danger : accent} />
+        <LitterTile icon='mdi:star-four-points' label='Litter' value={state || '--'} color={levelBad ? danger : accent} wide />
         <LitterTile icon='mdi:delete' label='Bin' value={bin || '--'} color={binBad ? danger : ink.primary} />
         <LitterTile icon='mdi:cached' label='Cycles' value={cycles || '0'} color={warning} />
       </div>
@@ -343,26 +328,25 @@ const LitterBoxRow = ({
 };
 
 /** Smaller sibling of BigMetric — litter states are words ("sufficient"), which overflow BigMetric's 1.1rem value. */
-const LitterTile = ({ icon, label, value, color }: { icon: string; label: string; value: string; color: string }) => (
+// `wide` gives the litter level ("sufficient", "moderate") the room it needs:
+// it is the reading that matters, and it was the one being ellipsised.
+const LitterTile = ({ icon, label, value, color, wide }: { icon: string; label: string; value: string; color: string; wide?: boolean }) => (
   <div
     style={{
-      flex: 1,
+      flex: wide ? 1.4 : 1,
       minWidth: 0,
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
       gap: '2px',
-      padding: '6px 4px',
-      backgroundColor: shade.inset,
-      borderRadius: '10px',
-      border: `1px solid ${fill.faint}`,
+      padding: '4px 2px',
     }}
   >
     <Icon icon={icon} style={{ fontSize: '1rem', color }} />
     <span
       style={{
         maxWidth: '100%',
-        fontSize: '0.7rem',
+        fontSize: '0.8rem',
         fontWeight: 900,
         lineHeight: 1.1,
         textTransform: 'capitalize',
@@ -373,7 +357,7 @@ const LitterTile = ({ icon, label, value, color }: { icon: string; label: string
     >
       {value}
     </span>
-    <span style={{ fontSize: '0.5rem', fontWeight: 800, color: ink.faint, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: ink.muted, textTransform: 'uppercase', letterSpacing: '0.3px' }}>
       {label}
     </span>
   </div>
@@ -386,7 +370,7 @@ const actionButtonStyle = (color: string): React.CSSProperties => ({
   color,
   padding: '7px 4px',
   borderRadius: '8px',
-  fontSize: '0.6rem',
+  fontSize: '0.7rem',
   fontWeight: 900,
   cursor: 'pointer',
   display: 'flex',
@@ -430,7 +414,6 @@ export function CatsDashboard() {
   const drankToday = useEntity('sensor.dockstream_2_smart_fountain_today_s_water_consumption');
   const drankYesterday = useEntity('sensor.dockstream_2_smart_fountain_yesterday_s_water_consumption');
   const drinksToday = useEntity('sensor.dockstream_2_smart_fountain_today_s_total_drinking_times');
-  const drinksYesterday = useEntity('sensor.dockstream_2_smart_fountain_yesterday_s_total_drinking_times');
   const avgDrinkTime = useEntity('sensor.dockstream_2_smart_fountain_today_s_average_drinking_time');
   const filterDays = useEntity('sensor.dockstream_2_smart_fountain_remaining_filter_day');
   const filterCycle = useEntity('number.dockstream_2_smart_fountain_filter_cycle');
@@ -459,7 +442,6 @@ export function CatsDashboard() {
   // --- CATS ---
   const ozzyAvatar = useEntity('image.ozzy_avatar_2');
   const ozzyAge = useEntity('sensor.ozzy_age_2');
-  const ozzyBreed = useEntity('sensor.ozzy_breed_2');
   const ozzyProfileWeight = useEntity('number.ozzy_current_weight_2');
   const ozzyScale1 = useEntity('sensor.jq01009g24410010174_cat_ozzy');
   const ozzyScale2 = useEntity('sensor.jq01009g24410010959_cat_ozzy');
@@ -469,7 +451,6 @@ export function CatsDashboard() {
 
   const doloresAvatar = useEntity('image.dolores_avatar_2');
   const doloresAge = useEntity('sensor.dolores_age_2');
-  const doloresBreed = useEntity('sensor.dolores_breed_2');
   const doloresProfileWeight = useEntity('number.dolores_current_weight_2');
   const doloresScale1 = useEntity('sensor.jq01009g24410010174_cat_dolores');
   const doloresScale2 = useEntity('sensor.jq01009g24410010959_cat_dolores');
@@ -559,13 +540,9 @@ export function CatsDashboard() {
 
   return (
     <div style={{ ...styles.containerStyle, height: '100vh', overflow: 'hidden', padding: '8px 12px' }}>
-      <div style={{ ...styles.headerContainerStyle, marginBottom: '6px' }}>
-        <div style={styles.headerSubtitleStyle}>Feline Operations</div>
-        <div style={styles.headerTitleStyle}>Cats Dashboard</div>
-      </div>
-
       {/* CLICKABLE CAMERA ROW */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', height: '120px', flexShrink: 0 }}>
+      {/* Cameras take whatever height the cards leave, instead of a fixed strip with dead space below. */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flex: 1, minHeight: '120px' }}>
         <CameraTile
           entity='camera.feeding_area_camera'
           busy={occupancyFeeding?.state === 'on' || feederMotion?.state === 'on'}
@@ -599,20 +576,14 @@ export function CatsDashboard() {
             <BigMetric icon='mdi:food-drumstick' label='Today' value={formatNumber(todayFedWeight?.state, 0)} unit='g' color={warning} />
           </div>
 
+          {/* Quiet when healthy: one chip. A fault gets its own named chip. */}
           <div style={{ display: 'flex', gap: '4px' }}>
-            <Chip
-              icon={hopperLow ? 'mdi:tray-alert' : 'mdi:tray-full'}
-              label={hopperLow ? 'HOPPER LOW' : 'HOPPER OK'}
-              color={hopperLow ? danger : success}
-            />
-            <Chip
-              icon={dispenserJam ? 'mdi:alert-octagon' : 'mdi:cog-outline'}
-              label={dispenserJam ? 'JAMMED' : 'DISPENSER'}
-              color={dispenserJam ? danger : success}
-            />
+            {!hopperLow && !dispenserJam && <Chip icon='mdi:check-circle-outline' label='FEEDER OK' color={success} />}
+            {hopperLow && <Chip icon='mdi:tray-alert' label='HOPPER LOW' color={danger} />}
+            {dispenserJam && <Chip icon='mdi:alert-octagon' label='JAMMED' color={danger} />}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.55rem', fontWeight: 800, color: ink.faint }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 800, color: ink.faint }}>
             <span>
               Last <span style={{ color: ink.primary }}>{timeAgo(lastFeedTime?.state, now)}</span>
             </span>
@@ -653,7 +624,7 @@ export function CatsDashboard() {
             </div>
             <span style={{ flex: 1, textAlign: 'center', fontSize: '0.75rem', fontWeight: 900 }}>
               {feedQuantity?.state ?? '--'}
-              <span style={{ fontSize: '0.5rem', opacity: 0.5 }}> cup</span>
+              <span style={{ fontSize: '0.7rem', opacity: 0.5 }}> cup</span>
             </span>
             <div
               role='button'
@@ -691,11 +662,11 @@ export function CatsDashboard() {
                   style={{ color: waterColor, fontSize: '1.1rem', alignSelf: 'center' }}
                 />
                 <span style={{ fontSize: '1.3rem', fontWeight: 900, lineHeight: 1 }}>{pct ?? '--'}</span>
-                <span style={{ fontSize: '0.6rem', opacity: 0.5, fontWeight: 700 }}>%</span>
+                <span style={{ fontSize: '0.7rem', opacity: 0.5, fontWeight: 700 }}>%</span>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: '0.7rem', fontWeight: 900 }}>{formatScaled(ml, 1000, 2)} L</div>
-                <div style={{ fontSize: '0.5rem', fontWeight: 800, color: waterFlowing?.state === 'on' ? accent : ink.faint }}>
+                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: waterFlowing?.state === 'on' ? accent : ink.faint }}>
                   {waterLow ? 'REFILL' : waterFlowing?.state === 'on' ? 'FLOWING' : 'IDLE'}
                 </div>
               </div>
@@ -714,11 +685,21 @@ export function CatsDashboard() {
             <BigMetric icon='mdi:timer-sand' label='Avg' value={formatNumber(avgDrinkTime?.state, 0)} unit='s' color={warning} />
           </div>
 
-          <div style={{ fontSize: '0.55rem', fontWeight: 800, color: ink.faint, display: 'flex', justifyContent: 'space-between' }}>
+          {/* Yesterday's drink count dropped: at 11px the line no longer fit one row. */}
+          <div
+            style={{
+              fontSize: '0.7rem',
+              fontWeight: 800,
+              color: ink.faint,
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: '6px',
+              whiteSpace: 'nowrap',
+            }}
+          >
             <span>Yesterday</span>
             <span>
-              <span style={{ color: ink.primary }}>{yesterdayMl ?? '--'} ml</span> ·{' '}
-              {isUnavailable(drinksYesterday?.state) ? '--' : drinksYesterday?.state} drinks
+              <span style={{ color: ink.primary }}>{yesterdayMl ?? '--'} ml</span>
               {todayMl !== null && yesterdayMl ? (
                 <span style={{ color: todayMl >= yesterdayMl ? success : warning }}>
                   {' '}
@@ -786,7 +767,6 @@ export function CatsDashboard() {
             color={OZZY_COLOR}
             avatar={avatarUrl(ozzyAvatar)}
             age={ozzyAge?.state}
-            breed={ozzyBreed?.state}
             weighIn={latestWeighIn(ozzyScale1, ozzyScale2)}
             profileWeight={ozzyProfileWeight?.state}
             litter={ozzyLitter?.state}
@@ -799,7 +779,6 @@ export function CatsDashboard() {
             color={DOLORES_COLOR}
             avatar={avatarUrl(doloresAvatar)}
             age={doloresAge?.state}
-            breed={doloresBreed?.state}
             weighIn={latestWeighIn(doloresScale1, doloresScale2)}
             profileWeight={doloresProfileWeight?.state}
             litter={doloresLitter?.state}

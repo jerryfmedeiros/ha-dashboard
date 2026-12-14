@@ -18,29 +18,6 @@ export const dashboardWrapperStyle: React.CSSProperties = {
   boxSizing: 'border-box',
 };
 
-// --- HEADERS ---
-export const headerStyle: React.CSSProperties = {
-  marginBottom: '0.75rem',
-  flexShrink: 0,
-};
-
-export const subtitleStyle: React.CSSProperties = {
-  fontSize: '0.65rem',
-  fontWeight: 900,
-  color: THEME.accent,
-  textTransform: 'uppercase',
-  letterSpacing: '1.5px',
-  marginBottom: '2px',
-};
-
-export const titleStyle: React.CSSProperties = {
-  fontSize: '1.6rem',
-  fontWeight: 900,
-  color: ink.primary,
-  textTransform: 'uppercase',
-  lineHeight: '1',
-};
-
 // --- MAIN CONTENT AREA ---
 export const scrollAreaStyle: React.CSSProperties = {
   flex: 1,
