@@ -11,6 +11,7 @@ import { CommandCenterDashboard } from './components/CommandCenterDashboard.tsx'
 import { Icon } from '@iconify/react';
 import { AutoDashboardController } from './components/AutoDashboardController.tsx';
 import { MediaDashboard } from './components/MediaDashboard.tsx';
+import { TanksDashboard } from './components/TanksDashboard.tsx';
 import { ConnectionStatus } from './components/ConnectionStatus.tsx';
 import { accent, alpha, fill, inactive } from './styles/tokens';
 
@@ -39,18 +40,25 @@ export function App() {
             width: '84px', // Slightly wider for a comfortable touch target
             backgroundColor: fill.faint, // A very subtle lightness to separate it from the background
             borderRight: `1px solid ${fill.hairline}`,
-            padding: '2rem 0',
+            padding: '1rem 0',
+            // Full height, icons from the top: the Row centres its children, which
+            // only looked right while the icons happened to fill the rail.
+            height: '100%',
+            boxSizing: 'border-box',
+            justifyContent: 'flex-start',
             flexShrink: 0,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '1rem', // Reduced gap since we are using larger touch targets
+            // 8 views must fit 601 px (Fire HD 8) including the connection fault badge.
+            gap: '0.5rem',
             zIndex: 10,
           }}
         >
           {[
             { id: 'overview', icon: 'mdi:home-variant-outline', activeIcon: 'mdi:home-variant' },
             { id: 'cats', icon: 'mdi:cat', activeIcon: 'mdi:cat' },
+            { id: 'tanks', icon: 'mdi:fishbowl-outline', activeIcon: 'mdi:fishbowl' },
             { id: 'astro', icon: 'mdi:telescope', activeIcon: 'mdi:telescope' },
             { id: 'security', icon: 'mdi:shield-outline', activeIcon: 'mdi:shield' },
             { id: 'media', icon: 'mdi:music', activeIcon: 'mdi:music' },
@@ -69,8 +77,8 @@ export function App() {
                   display: 'flex',
                   justifyContent: 'center',
                   alignItems: 'center',
-                  width: '56px',
-                  height: '56px',
+                  width: '52px',
+                  height: '52px',
                   borderRadius: '16px', // Sleek rounded square (Apple style)
                   backgroundColor: isActive ? alpha(accent, 0.15) : 'transparent', // Glowing pill background when active
                   color: isActive ? accent : inactive, // Bright blue when active, muted grey when inactive
@@ -95,6 +103,7 @@ export function App() {
         <Column key={activeView} style={{ flex: 1, minWidth: 0, height: '100%', position: 'relative' }}>
           {activeView === 'overview' && <MainDashboard />}
           {activeView === 'cats' && <CatsDashboard />}
+          {activeView === 'tanks' && <TanksDashboard />}
           {activeView === 'astro' && <AstroDashboard />}
           {activeView === 'security' && <SecurityDashboard />}
           {activeView === 'media' && <MediaDashboard />}
