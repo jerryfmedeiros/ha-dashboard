@@ -13,6 +13,7 @@ import { AutoDashboardController } from './components/AutoDashboardController.ts
 import { MediaDashboard } from './components/MediaDashboard.tsx';
 import { TanksDashboard } from './components/TanksDashboard.tsx';
 import { ConnectionStatus } from './components/ConnectionStatus.tsx';
+import { NightDim } from './components/NightDim.tsx';
 import { accent, alpha, fill, inactive } from './styles/tokens';
 
 export function App() {
@@ -111,6 +112,7 @@ export function App() {
           {activeView === 'office' && <CommandCenterDashboard />}
         </Column>
       </Row>
+      <NightDim />
     </HassConnect>
   );
 }

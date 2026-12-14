@@ -1,0 +1,45 @@
+# Wall tablets: night backlight
+#
+# Lowers the Fully Kiosk screen brightness on both wall tablets from sunset to
+# sunrise. Pairs with the dashboard's night theme (src/components/NightDim.tsx),
+# which follows the same sun.sun state.
+#
+# Not loaded from this repo: paste it into HA (Settings > Automations >
+# Create > Edit in YAML), or include it from your automations.yaml.
+# Brightness is 0-255 (Fully Kiosk scale). If Fully's own auto-brightness is
+# on, it will fight this: turn it off in Fully Kiosk's Device Management.
+
+alias: Wall tablets - night backlight
+description: Dim the wall tablets' backlight from sunset to sunrise.
+mode: queued
+triggers:
+  - trigger: sun
+    event: sunset
+  - trigger: sun
+    event: sunrise
+  - trigger: homeassistant
+    event: start
+  # A tablet coming back online at night should come back dim.
+  - trigger: state
+    entity_id:
+      - number.lenovo_starview_screen_brightness
+      - number.fire_tablet_screen_brightness
+    from: unavailable
+variables:
+  night_level: 40
+  day_level: 255
+  level: "{{ night_level if is_state('sun.sun', 'below_horizon') else day_level }}"
+actions:
+  # One action per tablet: an offline tablet must not stop the other one.
+  - action: number.set_value
+    continue_on_error: true
+    target:
+      entity_id: number.lenovo_starview_screen_brightness
+    data:
+      value: "{{ level }}"
+  - action: number.set_value
+    continue_on_error: true
+    target:
+      entity_id: number.fire_tablet_screen_brightness
+    data:
+      value: "{{ level }}"
