@@ -153,7 +153,8 @@ export function SecurityDashboard() {
 
   // Status Logic
   const isTriggered = state === 'triggered';
-  const isArmed = state.includes('armed');
+  // startsWith, not includes: 'disarmed' contains 'armed'.
+  const isArmed = state.startsWith('armed_');
   const isArming = state === 'arming' || state === 'pending';
   const statusColor = isTriggered ? danger : isArmed ? success : accent;
 
@@ -252,8 +253,8 @@ export function SecurityDashboard() {
                 value={frontLockR.text}
                 color={readingColor(frontLockR, warning, success)}
               />
-            </div>
               <BigMetric icon='mdi:door' label='Front Door' value={frontDoorR.text} color={readingColor(frontDoorR, danger)} />
+            </div>
             <div style={{ display: 'flex', gap: '8px' }}>
               <BigMetric
                 icon={backLockR.status === 'problem' ? 'mdi:lock-open-variant' : 'mdi:lock'}
@@ -261,8 +262,8 @@ export function SecurityDashboard() {
                 value={backLockR.text}
                 color={readingColor(backLockR, warning, success)}
               />
-            </div>
               <BigMetric icon='mdi:door' label='Back Door' value={backDoorR.text} color={readingColor(backDoorR, danger)} />
+            </div>
           </GlassCard>
 
           <GlassCard title='Garage & Auto'>
