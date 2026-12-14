@@ -46,6 +46,15 @@ const num = (v: string | undefined | null): number | null => {
 
 const GAP_PX = 6;
 
+/**
+ * Wake keys last seen by the tray. Module-level, not a ref: the Overview
+ * unmounts on every view change (and the tablets return to it when idle), so
+ * a ref would reset and re-wake both screens for a badge that was already
+ * showing. Kept here, only badges that are new since the tray last looked
+ * wake the screens, including ones that appeared while another view was open.
+ */
+let lastWakeKeys: string[] | null = null;
+
 export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
   // ==========================================
   // 🛰️ CORE ENTITY HOOKS
@@ -367,12 +376,12 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
     .filter(a => a.wake)
     .map(a => a.key)
     .join('|');
-  const prevWakeRef = useRef<string[]>([]);
   useEffect(() => {
     const keys = wakeSig ? wakeSig.split('|') : [];
-    const prev = prevWakeRef.current;
-    prevWakeRef.current = keys;
-    if (!keys.some(k => !prev.includes(k))) return;
+    const prev = lastWakeKeys;
+    lastWakeKeys = keys;
+    // First sight after a page load is the baseline: a reload must not wake.
+    if (prev === null || !keys.some(k => !prev.includes(k))) return;
     switchService.turnOff({ target: ['switch.fire_tablet_screensaver', 'switch.lenovo_starview_screensaver'] });
     onNewBadge?.();
   }, [wakeSig, switchService, onNewBadge]);

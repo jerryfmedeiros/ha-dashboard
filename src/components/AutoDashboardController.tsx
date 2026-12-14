@@ -17,6 +17,14 @@ const DASHBOARD_RULES = [
   },
 ];
 
+/**
+ * With no touch for this long on any view but the Overview, go back to it.
+ * The Overview is where the badge tray lives, and only a mounted tray can
+ * wake the screens for a new alert.
+ */
+const IDLE_RETURN_MS = 3 * 60_000;
+const ACTIVITY_EVENTS = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
+
 // ---------------------------------------------------------
 // CONTROLLER LOGIC
 // ---------------------------------------------------------
@@ -82,6 +90,28 @@ export function AutoDashboardController({ activeView, setActiveView }: Controlle
     },
     [setActiveView]
   );
+
+  // Idle return. Any touch re-arms the timer. A view that a sensor rule is
+  // still holding open (cat in the litter box) is left alone; that rule's own
+  // timeout and clear handling bring it back.
+  useEffect(() => {
+    if (activeView === 'overview') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const held = DASHBOARD_RULES.some(r => r.targetView === activeView && activeRulesRef.current.has(r.entityId));
+        if (held) return arm();
+        setActiveView('overview');
+      }, IDLE_RETURN_MS);
+    };
+    ACTIVITY_EVENTS.forEach(e => window.addEventListener(e, arm, { capture: true, passive: true }));
+    arm();
+    return () => {
+      clearTimeout(timer);
+      ACTIVITY_EVENTS.forEach(e => window.removeEventListener(e, arm, { capture: true }));
+    };
+  }, [activeView, setActiveView]);
 
   // Cleanup timer on unmount
   useEffect(() => {
