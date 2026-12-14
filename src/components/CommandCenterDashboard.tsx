@@ -156,7 +156,7 @@ export function CommandCenterDashboard() {
 
         {/* ROOM 3: KITCHEN */}
         <RoomCard title='Kitchen' icon='mdi:fridge'>
-          <LightSliderRow entity='light.dinning_light' />
+          <LightSliderRow entity='light.dinning_light' name='Dining' />
           <LightSliderRow entity='light.kitchen_light' />
           <SectionDivider label='Common' />
           <ButtonRow>

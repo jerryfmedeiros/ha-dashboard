@@ -4,7 +4,14 @@ import type { EntityName } from '@hakit/core';
 import { ControlSlider } from '@hakit/components';
 import { fill, ink, success } from '../styles/tokens';
 
-export function LightSliderRow({ entity: entityId }: { entity: EntityName }) {
+/** 'Basement Left Light Switch' -> 'Basement Left': the card already says these are lights. */
+const shortName = (name: string) =>
+  name
+    .replace(/\s+(light\s*switch|light|switch)\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim() || name;
+
+export function LightSliderRow({ entity: entityId, name }: { entity: EntityName; name?: string }) {
   const entity = useEntity(entityId);
   const service = useService('light');
   const switchService = useService('switch');
@@ -135,7 +142,9 @@ export function LightSliderRow({ entity: entityId }: { entity: EntityName }) {
             textShadow: isOff ? 'none' : '0 1px 3px rgba(0,0,0,0.5)',
           }}
         >
-          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{entity.attributes.friendly_name}</span>
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {name ?? shortName(entity.attributes.friendly_name ?? entityId)}
+          </span>
           <span style={{ paddingLeft: '8px' }}>
             {!isDimmable ? (isOff ? 'Off' : 'On') : isOff && localValue === null ? 'Off' : `${displayBrightness}%`}
           </span>
