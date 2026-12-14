@@ -23,10 +23,17 @@ import { accent, alpha, danger, inactive, success, warning } from '../styles/tok
 //  2. An active ping. Neither hakit nor home-assistant-js-websocket sends a
 //     heartbeat, so a half-open socket (tablet WiFi drops, DevTools offline)
 //     stays OPEN for minutes while no data flows. Only a round-trip catches it.
+//
+//  3. Entity updates actually arriving. The ping can keep succeeding while the
+//     entity subscription has died, leaving every value frozen. This house
+//     has sensors reporting every few seconds, so a long silence means the
+//     data has stopped. Watched with a store subscription (no re-renders).
 
 const SOCKET_CHECK_MS = 3_000;
 const PING_INTERVAL_MS = 10_000;
 const PING_TIMEOUT_MS = 5_000;
+/** No entity update at all for this long counts as frozen data. */
+const NO_UPDATES_MS = 10 * 60_000;
 
 type Presentation = {
   icon: string;
@@ -43,7 +50,8 @@ const PRESENTATION: Record<string, Presentation> = {
   'pending-suspension': { icon: 'mdi:pause-circle-outline', label: 'IDLE', color: inactive },
   suspended: { icon: 'mdi:pause-circle-outline', label: 'IDLE', color: inactive },
   disconnected: { icon: 'mdi:lan-disconnect', label: 'OFFLINE', color: danger, isFault: true },
-  // Socket claims to be open but pings are not coming back.
+  // Socket claims to be open but pings are not coming back, or no entity has
+  // updated for NO_UPDATES_MS.
   stale: { icon: 'mdi:lan-disconnect', label: 'NO DATA', color: danger, isFault: true },
 };
 
@@ -72,6 +80,10 @@ export function ConnectionStatus() {
     let cancelled = false;
     let lastPing = 0;
     let inFlight = false;
+    let lastUpdate = Date.now();
+    const unsubscribe = useHass.subscribe((state, prev) => {
+      if (state.entities !== prev.entities) lastUpdate = Date.now();
+    });
 
     const tick = async () => {
       if (cancelled) return;
@@ -93,7 +105,8 @@ export function ConnectionStatus() {
           connection.ping(),
           new Promise((_, reject) => setTimeout(() => reject(new Error('ping timeout')), PING_TIMEOUT_MS)),
         ]);
-        if (!cancelled) setLink('ok');
+        // Answering pings but no entity has changed in ages: frozen data.
+        if (!cancelled) setLink(Date.now() - lastUpdate > NO_UPDATES_MS ? 'stale' : 'ok');
       } catch {
         if (!cancelled) setLink(connection.connected ? 'stale' : 'closed');
       } finally {
@@ -106,6 +119,7 @@ export function ConnectionStatus() {
     return () => {
       cancelled = true;
       clearInterval(id);
+      unsubscribe();
     };
   }, [isSuspended, connection]);
 
