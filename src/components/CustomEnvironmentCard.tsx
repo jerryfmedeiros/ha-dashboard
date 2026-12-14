@@ -4,6 +4,7 @@ import { Icon } from '@iconify/react';
 import * as styles from '../styles/MainDashboard.styles';
 import { CelestialArch } from './CelestialArch.tsx';
 import { accent, ink, slate, sun } from '../styles/tokens';
+import { formatNumber, isUnavailable } from '../utils/format';
 
 interface Flight {
   id: string;
@@ -38,9 +39,11 @@ export const CustomEnvironmentCard = ({ onClick }: { onClick: () => void }) => {
       h: useEntity('sensor.indoor_outdoor_meter_6287_humidity'),
     },
     {
+      // Matter (Google Home) sensors indoors. The Nest temperature sensors
+      // report no humidity, so indoor humidity comes from the thermostat.
       label: 'Indoor',
-      t: useEntity('sensor.indoor_outdoor_meter_0d29_temperature'),
-      h: useEntity('sensor.indoor_outdoor_meter_0d29_humidity'),
+      t: useEntity('sensor.living_room_2_temperature_102'),
+      h: useEntity('sensor.nest_learning_thermostat_4th_gen_humidity'),
     },
     {
       label: 'Garage',
@@ -48,8 +51,9 @@ export const CustomEnvironmentCard = ({ onClick }: { onClick: () => void }) => {
       h: useEntity('sensor.garage_meter_humidity'),
     },
     {
+      // Temperature from the Nest sensor; humidity stays on the meter (Nest has none).
       label: 'Basement',
-      t: useEntity('sensor.indoor_outdoor_meter_4f23_temperature'),
+      t: useEntity('sensor.basement_4_temperature_104'),
       h: useEntity('sensor.indoor_outdoor_meter_4f23_humidity'),
     },
   ];
@@ -133,7 +137,8 @@ export const CustomEnvironmentCard = ({ onClick }: { onClick: () => void }) => {
         <div style={styles.envStatsContainerStyle}>
           <div style={{ ...styles.envStatRowStyle, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
             <Icon icon='mdi:sun-wireless' style={styles.envSmallIconStyle} />
-            <span style={{ color: slate }}>UV:</span> <span style={styles.envStatValueStyle}>{uv.state}</span>
+            <span style={{ color: slate }}>UV:</span>{' '}
+            <span style={styles.envStatValueStyle}>{isUnavailable(uv.state) ? '--' : uv.state}</span>
           </div>
           <div
             style={{
@@ -181,7 +186,10 @@ export const CustomEnvironmentCard = ({ onClick }: { onClick: () => void }) => {
           <div key={zone.label} style={styles.envZoneItemStyle}>
             <span style={styles.envZoneLabelStyle}>{zone.label}</span>
             <span style={styles.envZoneValueStyle}>
-              {zone.t.state || '--'}° <span style={styles.envZoneHumidityStyle}>{zone.h.state || '--'}%</span>
+              {/* Unit only when there is a reading: an offline sensor shows '--', not "unavailable°". */}
+              {/* 1 dp everywhere: the Nest sensors report 2 dp, the meters 1 dp. */}
+              {isUnavailable(zone.t.state) ? '--' : `${formatNumber(zone.t.state, 1)}°`}{' '}
+              <span style={styles.envZoneHumidityStyle}>{isUnavailable(zone.h.state) ? '' : `${formatNumber(zone.h.state, 0)}%`}</span>
             </span>
           </div>
         ))}
