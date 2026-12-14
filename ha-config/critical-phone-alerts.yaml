@@ -1,0 +1,89 @@
+# Critical alerts to the phone
+#
+# Pushes the dashboard's critical alerts to the iPhone, so they are seen even
+# when nobody is looking at a wall tablet. Mirrors the critical badges in
+# src/components/BadgeTray.tsx; keep the frog limits in sync with
+# FROG_RANGE.dangerTemp in src/config/tanks.ts.
+#
+# Smoke and leak are sent as iOS critical alerts (sound even on silent /
+# Focus); the companion app asks once for permission to send those.
+# Tank alerts are time-sensitive. Each alert type replaces its own previous
+# notification (tag), so a flapping sensor doesn't stack up notifications.
+#
+# Not loaded from this repo: paste it into HA (Settings > Automations >
+# Create > Edit in YAML).
+
+alias: Critical alerts to phone
+description: Smoke, leak, fish tank and frog tank emergencies pushed to the iPhone.
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.all_smoke_sensors
+    to: 'on'
+    id: smoke
+  - trigger: state
+    entity_id: binary_sensor.all_leak_sensors
+    to: 'on'
+    id: leak
+  # Pump not running while the tank is switched on. Offline is not a fault.
+  - trigger: template
+    id: fish_pump
+    value_template: >-
+      {{ is_state('switch.hfjh_cn_2006092630_m100_on_p_2_1', 'on')
+         and states('sensor.hfjh_cn_2006092630_m100_water_pump_status_p_2_6')
+             not in ['Opened', 'unavailable', 'unknown'] }}
+    for: '00:02:00'
+  # Water outside the tank's own alert range (set on the tank).
+  - trigger: template
+    id: fish_temp
+    value_template: >-
+      {% set t = states('sensor.hfjh_cn_2006092630_m100_temperature_p_2_4') %}
+      {% set lo = states('number.hfjh_cn_2006092630_m100_temperature_warn_min_p_9_4') %}
+      {% set hi = states('number.hfjh_cn_2006092630_m100_temperature_warn_max_p_9_5') %}
+      {{ t | is_number and lo | is_number and hi | is_number
+         and (t | float < lo | float or t | float > hi | float) }}
+    for: '00:10:00'
+  # Red-eyed tree frogs: below 18 or above 31 C is an emergency.
+  - trigger: numeric_state
+    id: frog_temp
+    entity_id: sensor.ibs_th_0672_temperature
+    below: 18
+    for: '00:10:00'
+  - trigger: numeric_state
+    id: frog_temp
+    entity_id: sensor.ibs_th_0672_temperature
+    above: 31
+    for: '00:10:00'
+actions:
+  - variables:
+      critical: "{{ trigger.id in ['smoke', 'leak'] }}"
+      title: >-
+        {{ {'smoke': 'Smoke detected',
+            'leak': 'Leak detected',
+            'fish_pump': 'Fish tank pump stopped',
+            'fish_temp': 'Fish tank temperature',
+            'frog_temp': 'Frog tank temperature'}[trigger.id] }}
+      message: >-
+        {% if trigger.id in ['smoke', 'leak'] %}
+          {{ expand(trigger.entity_id) | selectattr('state', 'eq', 'on')
+             | map(attribute='name') | join(', ') or 'Check the house' }}
+        {% elif trigger.id == 'fish_pump' %}
+          Pump status: {{ states('sensor.hfjh_cn_2006092630_m100_water_pump_status_p_2_6') }}
+        {% elif trigger.id == 'fish_temp' %}
+          Water {{ states('sensor.hfjh_cn_2006092630_m100_temperature_p_2_4') }} °C
+          (alert outside {{ states('number.hfjh_cn_2006092630_m100_temperature_warn_min_p_9_4') }}–{{ states('number.hfjh_cn_2006092630_m100_temperature_warn_max_p_9_5') }} °C)
+        {% else %}
+          {{ states('sensor.ibs_th_0672_temperature') }} °C (safe 18–31 °C)
+        {% endif %}
+  - action: notify.mobile_app_jerry_s_iphone
+    data:
+      title: '{{ title }}'
+      message: '{{ message | trim }}'
+      data:
+        tag: 'critical-{{ trigger.id }}'
+        push:
+          interruption-level: "{{ 'critical' if critical else 'time-sensitive' }}"
+          sound:
+            name: default
+            critical: '{{ 1 if critical else 0 }}'
+            volume: 1.0
