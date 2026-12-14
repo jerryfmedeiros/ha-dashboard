@@ -70,6 +70,8 @@ npm run sync
 
 Requires `VITE_HA_URL` and `VITE_HA_TOKEN` to be set. Output goes to `supported-types.d.ts`, which is already wired into `tsconfig.app.json`'s `include` array — so every `useEntity('...')` call is checked against real entity IDs at compile time.
 
+> **Run this once after cloning, before the first build:** the file is not committed (it lists every entity in the house), and `tsc` needs it.
+
 > **Re-run this after adding or renaming entities in Home Assistant.** The file is a point-in-time snapshot; if it drifts, entity IDs stop being validated and typos fail silently at runtime instead of at build time.
 
 See the [full instructions](https://shannonhochkins.github.io/ha-component-kit/?path=/docs/introduction-typescriptsync--docs).
