@@ -6,7 +6,7 @@ import { Icon } from '@iconify/react';
 import * as styles from '../styles/MainDashboard.styles';
 import { isUnavailable } from '../utils/format';
 import { accent, danger, fill, ink, slate, success, warning } from '../styles/tokens';
-import { FILTER_LOW_PCT, FISH, FROG, LOW_BATTERY_PCT, PUMP_OK_STATE, SENSOR_STALE_MIN } from '../config/tanks';
+import { FILTER_LOW_PCT, FISH, FROG, LOW_BATTERY_PCT, PUMP_OK_STATE, SENSOR_STALE_MIN, assessFrog } from '../config/tanks';
 import { WATCHED_BATTERIES, WATCHED_ONLINE } from '../config/watchlist';
 
 /*
@@ -104,6 +104,8 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
   const fishFilter1 = useEntity(FISH.filter1Life, opt);
   const fishFilter2 = useEntity(FISH.filter2Life, opt);
   const frogTemp = useEntity(FROG.temp, opt);
+  const frogHum = useEntity(FROG.humidity, opt);
+  const frogSun = useEntity(FROG.sun, opt);
 
   // --- WATCHED DEVICES (config/watchlist.ts) ---
   const batteries = useEntities(
@@ -173,6 +175,11 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
   const fishFilterLow = [fishFilter1?.state, fishFilter2?.state].map(num).some(f => f !== null && f <= FILTER_LOW_PCT);
   const frogUpdated = frogTemp?.last_updated ? Date.parse(frogTemp.last_updated) : NaN;
   const frogStale = frogTemp !== null && !isNaN(frogUpdated) && (now - frogUpdated) / 60000 > SENSOR_STALE_MIN;
+  const frogSunOn = frogSun?.state === 'on' ? true : frogSun?.state === 'off' ? false : null;
+  const frogSunChanged = frogSun?.last_changed ? (now - Date.parse(frogSun.last_changed)) / 60000 : Infinity;
+  const frogT = frogStale ? null : num(frogTemp?.state);
+  const frogH = frogStale ? null : num(frogHum?.state);
+  const frog = assessFrog(frogT, frogH, frogSunOn, frogSunChanged);
 
   // ==========================================
   // 📋 ALERT LIST
@@ -209,7 +216,20 @@ export function BadgeTray({ onNewBadge }: { onNewBadge?: () => void }) {
       wake: true,
     });
 
+  if (frog.temp === 'danger')
+    add({
+      key: 'frog_temp',
+      tier: critical,
+      icon: 'mdi:thermometer-alert',
+      text: `FROG TANK ${frogT}°C`,
+      color: danger,
+      pulse: true,
+      wake: true,
+    });
+
   // --- action: someone should do something today ---
+  if (frog.humidity === 'danger')
+    add({ key: 'frog_dry', tier: action, icon: 'mdi:water-off', text: `FROG TANK ${frogH}% RH`, color: warning });
   if (doorbellPerson.state === 'on')
     add({ key: 'doorbell', tier: action, icon: 'mdi:motion-sensor', text: 'PERSON AT DOOR', color: warning, wake: true });
   if (drivewayVehicle.state === 'on')

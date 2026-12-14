@@ -6,7 +6,8 @@ import { GlassCard } from './MetricUi.tsx';
 import { SparklineChart } from './SparklineChart.tsx';
 import { accent, alpha, cool, danger, fill, ink, muted, shade, success, sun, warning } from '../styles/tokens';
 import { formatNumber, isUnavailable, timeAgo } from '../utils/format';
-import { FILTER_LOW_PCT, FISH, FROG, LOW_BATTERY_PCT, PUMP_OK_STATE, SENSOR_STALE_MIN } from '../config/tanks';
+import { FILTER_LOW_PCT, FISH, FROG, FROG_RANGE, LOW_BATTERY_PCT, PUMP_OK_STATE, SENSOR_STALE_MIN, assessFrog } from '../config/tanks';
+import type { Level } from '../config/tanks';
 
 /*
  * Read-only tracker for the frog terrarium and the fish tank. There are no
@@ -38,6 +39,9 @@ const sinceLabel = (iso: string | undefined, now: number): string => {
     ? t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : t.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
+
+/** Switch state as a boolean, or null when offline. */
+const plugOn = (e: { state: string } | null): boolean | null => (e && (e.state === 'on' || e.state === 'off') ? e.state === 'on' : null);
 
 // --- Building blocks --------------------------------------------------------
 const SummaryLine = ({ tone }: { tone: Tone }) => (
@@ -219,15 +223,30 @@ export function TanksDashboard() {
   const frogStale = frogT === null || minsSince > SENSOR_STALE_MIN;
   const lowBattery = battery !== null && battery <= LOW_BATTERY_PCT;
 
+  // Comfort: judged only on a live reading.
+  const frogH = num(frogHum?.state);
+  const sunOn = plugOn(sunPlug);
+  const sunChanged = sunPlug?.last_changed ? (now - Date.parse(sunPlug.last_changed)) / 60000 : Infinity;
+  const frog = assessFrog(frogStale ? null : frogT, frogStale ? null : frogH, sunOn, sunChanged);
+  const frogProblems: string[] = [];
+  if (frog.temp === 'danger') frogProblems.push(`${frogT}°C is dangerous`);
+  else if (frog.temp === 'warn') frogProblems.push(frogT! < frog.band[0] ? 'Too cool' : 'Too warm');
+  if (frog.humidity === 'danger') frogProblems.push('Drying out: mist the tank');
+  else if (frog.humidity === 'warn') frogProblems.push(frogH! < FROG_RANGE.humidity[0] ? 'Humidity low' : 'Humidity high');
+  const worst: Level | null = [frog.temp, frog.humidity].includes('danger') ? 'danger' : frogProblems.length ? 'warn' : null;
+  const levelColor = (l: Level | null) => (l === 'danger' ? danger : l === 'warn' ? warning : ink.primary);
+  const phaseLabel = frog.phase === 'changing' ? 'day→night' : frog.phase;
+
   const frogTone: Tone = frogStale
     ? { text: `Sensor offline · last reading ${timeAgo(lastReading, now)}`, color: danger }
-    : lowBattery
-      ? { text: `Sensor battery low (${battery}%)`, color: warning }
-      : { text: `Sensor live · updated ${timeAgo(lastReading, now)}`, color: ink.muted };
+    : worst
+      ? { text: frogProblems.join(' · '), color: worst === 'danger' ? danger : warning }
+      : lowBattery
+        ? { text: `Sensor battery low (${battery}%)`, color: warning }
+        : { text: `Comfortable · updated ${timeAgo(lastReading, now)}`, color: success };
 
-  const plugState = (e: typeof sunPlug): boolean | null => (e && (e.state === 'on' || e.state === 'off') ? e.state === 'on' : null);
   const plugDetail = (e: typeof sunPlug) => {
-    const on = plugState(e);
+    const on = plugOn(e);
     if (on === null || !e) return 'No data';
     return `since ${sinceLabel(e.last_changed, now)}`;
   };
@@ -276,20 +295,36 @@ export function TanksDashboard() {
     >
       {/* FROG TANK */}
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <GlassCard title='Frog tank' grow statusColor={frogStale ? alpha(danger, 0.4) : lowBattery ? alpha(warning, 0.4) : undefined}>
+        <GlassCard
+          title='Frog tank'
+          grow
+          statusColor={frogStale || worst === 'danger' ? alpha(danger, 0.4) : worst || lowBattery ? alpha(warning, 0.4) : undefined}
+        >
           <SummaryLine tone={frogTone} />
           <div style={{ display: 'flex', gap: '12px' }}>
-            <Readout label='Temperature' value={formatNumber(frogTemp?.state, 1)} unit='°C' color={frogStale ? muted : ink.primary} />
-            <Readout label='Humidity' value={formatNumber(frogHum?.state, 0)} unit='%' color={frogStale ? muted : ink.primary} />
+            <Readout
+              label='Temperature'
+              value={formatNumber(frogTemp?.state, 1)}
+              unit='°C'
+              sub={`ideal ${frog.band[0]}–${frog.band[1]}°C · ${phaseLabel}`}
+              color={frogStale ? muted : levelColor(frog.temp)}
+            />
+            <Readout
+              label='Humidity'
+              value={formatNumber(frogHum?.state, 0)}
+              unit='%'
+              sub={`ideal ${FROG_RANGE.humidity[0]}–${FROG_RANGE.humidity[1]}%`}
+              color={frogStale ? muted : levelColor(frog.humidity)}
+            />
           </div>
           <Trend label='Temperature' entityId={FROG.temp} color={warning} />
           <Trend label='Humidity' entityId={FROG.humidity} color={cool} />
           <div style={{ display: 'flex', gap: '8px' }}>
-            <StateTile icon='mdi:white-balance-sunny' label='Sun' on={plugState(sunPlug)} detail={plugDetail(sunPlug)} onColor={sun} />
+            <StateTile icon='mdi:white-balance-sunny' label='Sun' on={plugOn(sunPlug)} detail={plugDetail(sunPlug)} onColor={sun} />
             <StateTile
               icon='mdi:waterfall'
               label='Waterfall'
-              on={plugState(waterfallPlug)}
+              on={plugOn(waterfallPlug)}
               detail={plugDetail(waterfallPlug)}
               onColor={accent}
             />

@@ -36,3 +36,56 @@ export const LOW_BATTERY_PCT = 20;
 export const FILTER_LOW_PCT = 10;
 /** 'Opened' is the only healthy pump state; the others are Closed, Low, Blocked, Fault and Not Inserted. */
 export const PUMP_OK_STATE = 'Opened';
+
+// --- Frog comfort: red-eyed tree frog (Agalychnis callidryas) ---------------
+// From common care sheets: 24–29 °C (75–85 °F) by day, a 3–5 °C drop at night,
+// humidity 60–90 % with spikes after misting. "Day" is the sun plug being on.
+export const FROG_RANGE = {
+  dayTemp: [24, 29],
+  nightTemp: [19, 24],
+  humidity: [60, 90],
+  /** Outside this at any time is an emergency: the badge wakes the screens. */
+  dangerTemp: [18, 31],
+  /** Below this the tank is drying out: a badge, but no wake. */
+  humidityLow: 50,
+} as const;
+
+/** The tank lags the light by a while: both bands count for this long after the sun plug switches. */
+const FROG_TRANSITION_MIN = 120;
+
+export type Level = 'ok' | 'warn' | 'danger';
+
+export interface FrogAssessment {
+  /** Comfort band that applies right now, °C. */
+  band: readonly [number, number];
+  /** 'day' | 'night', or 'changing' during the transition after the sun plug switches. */
+  phase: 'day' | 'night' | 'changing';
+  temp: Level | null;
+  humidity: Level | null;
+}
+
+/**
+ * Judge frog tank readings against FROG_RANGE. Pass null for anything offline:
+ * a missing reading is never judged (it gets null, not 'danger').
+ */
+export function assessFrog(temp: number | null, humidity: number | null, sunOn: boolean | null, sunChangedMinsAgo: number): FrogAssessment {
+  const { dayTemp, nightTemp, dangerTemp, humidityLow } = FROG_RANGE;
+  const changing = sunOn === null || sunChangedMinsAgo < FROG_TRANSITION_MIN;
+  const band: readonly [number, number] = changing
+    ? [Math.min(dayTemp[0], nightTemp[0]), Math.max(dayTemp[1], nightTemp[1])]
+    : sunOn
+      ? dayTemp
+      : nightTemp;
+  const phase = changing ? 'changing' : sunOn ? 'day' : 'night';
+  const tempLevel: Level | null =
+    temp === null ? null : temp < dangerTemp[0] || temp > dangerTemp[1] ? 'danger' : temp < band[0] || temp > band[1] ? 'warn' : 'ok';
+  const humLevel: Level | null =
+    humidity === null
+      ? null
+      : humidity < humidityLow
+        ? 'danger'
+        : humidity < FROG_RANGE.humidity[0] || humidity > FROG_RANGE.humidity[1]
+          ? 'warn'
+          : 'ok';
+  return { band, phase, temp: tempLevel, humidity: humLevel };
+}
