@@ -271,6 +271,11 @@ export function TanksDashboard() {
   const filterLow = [f1, f2].some(f => f !== null && f <= FILTER_LOW_PCT);
   const fed = num(fedToday?.state);
   const lightOn = tankLight && (tankLight.state === 'on' || tankLight.state === 'off') ? tankLight.state === 'on' : null;
+  // The tank reports its light program as the light's effect ("Water Grass", "Color_2", ...).
+  const lightEffect = tankLight?.attributes?.effect;
+  const lightMode = lightOn && typeof lightEffect === 'string' && lightEffect ? lightEffect.replace(/_/g, ' ') : undefined;
+  const lightBrightness = num(tankLight?.attributes?.brightness as number | undefined);
+  const lightPct = lightOn && lightBrightness !== null ? Math.max(1, Math.round((lightBrightness / 255) * 100)) : null;
 
   const fishProblems: string[] = [];
   if (powerOff) fishProblems.push('Tank switched off');
@@ -377,7 +382,10 @@ export function TanksDashboard() {
               icon='mdi:lightbulb-outline'
               label='Light'
               on={lightOn}
-              detail={tankLight ? `since ${sinceLabel(tankLight.last_changed, now)}` : 'No data'}
+              value={lightMode}
+              detail={
+                tankLight ? `${lightPct !== null ? `${lightPct}% · ` : ''}since ${sinceLabel(tankLight.last_changed, now)}` : 'No data'
+              }
               onColor={sun}
             />
             <StateTile
