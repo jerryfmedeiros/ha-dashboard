@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useEntity } from '@hakit/core';
 import type { EntityName } from '@hakit/core';
 import { Icon } from '@iconify/react';
+import { CameraModal, CameraThumb } from './CameraModal.tsx';
 import { GlassCard } from './MetricUi.tsx';
 import { SparklineChart } from './SparklineChart.tsx';
 import { Tick } from './Tick';
@@ -11,8 +12,8 @@ import { FILTER_LOW_PCT, FISH, FROG, FROG_RANGE, LOW_BATTERY_PCT, PUMP_OK_STATE,
 import type { Level } from '../config/tanks';
 
 /*
- * Read-only tracker for the frog terrarium and the fish tank. There are no
- * controls here on purpose: a stray tap on a wall tablet should not be able to
+ * Read-only tracker for the frog terrarium and the fish tank, each with its
+ * camera (tap for live view). There are no controls here on purpose: a stray tap on a wall tablet should not be able to
  * switch off the waterfall pump or the tank light.
  *
  * Entities and thresholds live in config/tanks.ts (shared with the badge tray).
@@ -188,6 +189,9 @@ const FilterBar = ({ label, life, hoursLeft }: { label: string; life: number | n
 };
 
 // --- View -------------------------------------------------------------------
+/** Camera strip height: enough to see the animals, leaving the trends room. */
+const CAM_HEIGHT = '30vh';
+
 export function TanksDashboard() {
   // Re-render each minute so "updated 5m ago" and "for 3h" stay current.
   const [now, setNow] = useState(() => Date.now());
@@ -195,6 +199,7 @@ export function TanksDashboard() {
     const id = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
+  const [popupCamera, setPopupCamera] = useState<typeof FROG.camera | typeof FISH.camera | null>(null);
 
   // Frogs
   const frogTemp = useOptEntity(FROG.temp);
@@ -301,6 +306,7 @@ export function TanksDashboard() {
           grow
           statusColor={frogStale || worst === 'danger' ? alpha(danger, 0.4) : worst || lowBattery ? alpha(warning, 0.4) : undefined}
         >
+          <CameraThumb entity={FROG.camera} height={CAM_HEIGHT} onOpen={() => setPopupCamera(FROG.camera)} />
           <SummaryLine tone={frogTone} />
           <div style={{ display: 'flex', gap: '12px' }}>
             <Readout
@@ -339,6 +345,7 @@ export function TanksDashboard() {
       {/* FISH TANK */}
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <GlassCard title='Fish tank' grow statusColor={fishProblems.length > 0 ? alpha(fishTone.color, 0.4) : undefined}>
+          <CameraThumb entity={FISH.camera} height={CAM_HEIGHT} onOpen={() => setPopupCamera(FISH.camera)} />
           <SummaryLine tone={fishTone} />
           <div style={{ display: 'flex', gap: '12px' }}>
             <Readout
@@ -384,6 +391,8 @@ export function TanksDashboard() {
           </div>
         </GlassCard>
       </div>
+
+      {popupCamera && <CameraModal entity={popupCamera} onClose={() => setPopupCamera(null)} />}
     </div>
   );
 }

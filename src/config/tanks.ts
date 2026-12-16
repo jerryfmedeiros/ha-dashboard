@@ -10,6 +10,8 @@ export const FROG = {
   battery: 'sensor.ibs_th_0672_battery',
   sun: 'switch.mini_smart_plug_4_socket_1',
   waterfall: 'switch.mini_smart_plug_3_socket_1',
+  // OSAIO camera, served locally by the BombeCam add-on
+  camera: 'camera.terrarium',
 } as const;
 
 const FT = 'hfjh_cn_2006092630_m100';
@@ -26,6 +28,8 @@ export const FISH = {
   filter2Hours: `sensor.${FT}_filter_left_time_p_11_2`,
   fedToday: `sensor.${FT}_today_feeded_num_p_6_2`,
   light: `light.${FT}_s_15_light`,
+  // OSAIO camera, served locally by the BombeCam add-on
+  camera: 'camera.fish_tank',
 } as const;
 
 // No frog comfort range is set: nothing in HA defines one, and the right numbers
